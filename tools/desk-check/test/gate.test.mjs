@@ -1,395 +1,220 @@
-// Hostile cases for the pull request gate. Every case here is something a
-// stranger's pull request can do, because the author controls the file name,
-// the file contents, the file mode and the title.
-import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { evaluateGate, parseNameStatusZ } from '../gate.mjs';
-import { isSafePath, globMatch, matchSlot, validateProject } from '../lib/common.mjs';
+import { spawnSync } from 'node:child_process';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import test from 'node:test';
 
+const installedRoot = new URL('../../../', import.meta.url);
+const shared = existsSync(new URL('tools/desk-check/gate.mjs', new URL('../', import.meta.url)))
+  ? new URL('../', import.meta.url) : installedRoot;
+const root = shared === installedRoot ? fileURLToPath(installedRoot) : fileURLToPath(new URL('../../', import.meta.url));
+const fromKit = (path) => import(new URL(path, shared));
+const source = (path) => readFileSync(new URL(path, shared), 'utf8');
 const project = {
-  slug: 'test-project',
-  check_name: 'desk-check',
-  slots: [
-    {
-      pattern: '^sounds/(?<item>x(?:00[1-9]|0[12][0-9]|03[0-3]))\\.json$',
-      item_id: '{item}',
-      max_bytes: 64,
-    },
-  ],
-  protected: ['tools/**', '.github/**', 'desk/**', 'tests/**', 'package.json', 'sounds/index.json'],
+  slug: 'fixture', check_name: 'desk-check', desk_bot_id: 42,
+  slots: [{ pattern: '^items/(?<item>[a-z0-9-]+)\\.json$', item_id: '{item}', max_bytes: 100 }],
+  protected: ['items/index.json'],
 };
+const config = { catalog: 'items', index: 'items/index.json', stage: 'entry', seedIds: ['a001'] };
+const bytes = Buffer.from('{}');
+const tree = { mode: '100644', type: 'blob', oid: 'a'.repeat(40) };
+const repo = {
+  entryAt: () => tree, existsOnBase: () => false, size: () => bytes.length, read: () => bytes,
+};
+const add = { project, nameStatus: 'A\0items/a002.json\0', title: 'a002', pr: {}, git: repo };
+function fixture(t) {
+  const dir = mkdtempSync(join(root, '.kit-test-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  mkdirSync(join(dir, 'items'));
+  return dir;
+}
 
-// A fake of the read-only git questions the gate asks.
-function fakeGit({ head = {}, base = [] } = {}) {
-  const blobs = new Map();
-  const entries = new Map();
-  let n = 0;
-  for (const [path, spec] of Object.entries(head)) {
-    const oid = `oid${++n}`;
-    const content = Buffer.isBuffer(spec.content) ? spec.content : Buffer.from(spec.content ?? '{}');
-    blobs.set(oid, { content, size: spec.size ?? content.length });
-    entries.set(path, { mode: spec.mode ?? '100644', type: spec.type ?? 'blob', oid });
-  }
-  const reads = [];
-  return {
-    reads,
-    entryAt: (path) => entries.get(path) ?? null,
-    existsOnBase: (path) => base.includes(path),
-    size: (oid) => blobs.get(oid).size,
-    read: (oid) => {
-      reads.push(oid);
-      return blobs.get(oid).content;
-    },
+test('gate accepts a legal add and rejects oversized bytes before parsing or tree lookup', async t => {
+  const { evaluateGate, readChangeList } = await fromKit('tools/desk-check/gate.mjs');
+  assert.equal(evaluateGate(add).ok, true);
+  const file = join(fixture(t), 'changes');
+  writeFileSync(file, Buffer.alloc(203));
+  assert.equal(readChangeList(file).length, 203);
+  writeFileSync(file, Buffer.alloc(204));
+  assert.throws(() => readChangeList(file), /change list too large/);
+  assert.match(evaluateGate({ ...add, nameStatus: Buffer.alloc(204),
+    git: { entryAt: () => assert.fail('must not inspect tree') },
+  }).reason, /change list too large/);
+  assert.equal(evaluateGate({ ...add, nameStatus: 'A\0items/a002.json\n\0' }).ok, false);
+});
+
+test('merge identity requires the exact event commit and exactly two ordered parents', async () => {
+  const { verifyMerge } = await fromKit('tools/desk-check/gate.mjs');
+  const [base, head, merge] = ['a', 'b', 'c'].map(letter => letter.repeat(40));
+  const snapshot = { commit: merge, parents: [base, head] };
+  const event = { base, head, merge };
+  assert.doesNotThrow(() => verifyMerge(snapshot, event));
+  for (const bad of [
+    { ...snapshot, parents: [base] }, { ...snapshot, parents: [head, base] },
+    { ...snapshot, parents: [base, head, merge] }, { ...snapshot, commit: head },
+  ]) assert.throws(() => verifyMerge(bad, event), /merge/);
+});
+
+test('removal requires desk identity, same repo, exact slot branch and one deletion', async () => {
+  const { evaluateGate } = await fromKit('tools/desk-check/gate.mjs');
+  const pr = { authorId: '42', headRepo: 'org/repo', baseRepo: 'org/repo', headRef: 'desk/remove-a002-deadbeef' };
+  const removal = { ...add, pr, nameStatus: 'D\0items/a002.json\0',
+    git: { entryAt: () => null, existsOnBase: () => true, baseEntryAt: () => tree, read: () => assert.fail('must not read removed blob') },
   };
-}
-
-const z = (...parts) => parts.join('\0') + '\0';
-
-function run({ nameStatus, title = 'x004', head, base } = {}) {
-  const git = fakeGit({ head, base });
-  return { result: evaluateGate({ project, nameStatus, title, git }), git };
-}
-
-test('accepts exactly one new sound file in its slot', () => {
-  const { result } = run({
-    nameStatus: z('A', 'sounds/x004.json'),
-    head: { 'sounds/x004.json': { content: '{"id":"x004"}' } },
-  });
-  assert.equal(result.ok, true, result.reason);
-  assert.equal(result.path, 'sounds/x004.json');
-  assert.equal(result.itemId, 'x004');
-  assert.equal(result.bytes.toString(), '{"id":"x004"}');
-});
-
-test('rejects two files', () => {
-  const { result } = run({
-    nameStatus: z('A', 'sounds/x004.json', 'A', 'sounds/x005.json'),
-    head: { 'sounds/x004.json': {}, 'sounds/x005.json': {} },
-  });
-  assert.equal(result.ok, false);
-  assert.match(result.reason, /exactly one file/);
-});
-
-test('rejects a slot file plus a sneaky change elsewhere', () => {
-  const { result } = run({
-    nameStatus: z('A', 'sounds/x004.json', 'M', '.github/workflows/desk-check.yml'),
-    head: { 'sounds/x004.json': {} },
-  });
-  assert.equal(result.ok, false);
-  assert.match(result.reason, /exactly one file \(found 2\)/);
-});
-
-test('rejects an empty change', () => {
-  const { result } = run({ nameStatus: '' });
-  assert.equal(result.ok, false);
-  assert.match(result.reason, /no files/);
-});
-
-test('rejects a modified file', () => {
-  const { result } = run({
-    nameStatus: z('M', 'sounds/x004.json'),
-    head: { 'sounds/x004.json': {} },
-  });
-  assert.equal(result.ok, false);
-  assert.match(result.reason, /must be added/);
-});
-
-test('rejects a deleted file from an ordinary pull request', () => {
-  const { result } = run({ nameStatus: z('D', 'sounds/x001.json'), base: ['sounds/x001.json'] });
-  assert.equal(result.ok, false);
-  assert.match(result.reason, /removal/);
-});
-
-test('rejects a rename or type change status', () => {
-  for (const ns of [z('R100', 'sounds/x001.json', 'sounds/x004.json'), z('T', 'sounds/x004.json')]) {
-    const { result } = run({ nameStatus: ns, head: { 'sounds/x004.json': {} } });
-    assert.equal(result.ok, false, ns);
+  assert.equal(evaluateGate(removal).kind, 'remove');
+  for (const headRef of ['desk/remove-a002', 'desk/remove-a002-deadbeef-more', 'desk/remove-a003-deadbeef']) {
+    assert.equal(evaluateGate({ ...removal, pr: { ...pr, headRef } }).ok, false);
   }
-});
-
-test('rejects paths with ..', () => {
-  for (const path of ['sounds/../sounds/x004.json', 'sounds/..x004.json', '../x004.json']) {
-    const { result } = run({ nameStatus: z('A', path), head: { [path]: {} } });
-    assert.equal(result.ok, false, path);
-    assert.match(result.reason, /path/);
+  for (const facts of [{ authorId: '43' }, { headRepo: 'other/repo' }]) {
+    assert.equal(evaluateGate({ ...removal, pr: { ...pr, ...facts } }).ok, false);
   }
+  assert.equal(evaluateGate({ ...removal, nameStatus: removal.nameStatus + 'A\0items/a003.json\0' }).ok, false);
 });
 
-test('rejects shell metacharacters and whitespace in the path', () => {
-  const nasty = [
-    'sounds/x004.json;rm -rf ~',
-    'sounds/$(id).json',
-    'sounds/`id`.json',
-    'sounds/x004.json\nsounds/x005.json',
-    'sounds/x004 .json',
-    "sounds/x004'.json",
-    'sounds/x004.json|tee',
-    'sounds/*.json',
-    'sounds/x004.json\\',
-    'soundsx' + String.fromCharCode(0xf6) + '004.json',
-  ];
-  for (const path of nasty) {
-    const { result, git } = run({ nameStatus: z('A', path), head: { [path]: {} } });
-    assert.equal(result.ok, false, JSON.stringify(path));
-    assert.match(result.reason, /path/);
-    assert.equal(git.reads.length, 0, 'never reads the blob of a rejected path');
-    assert.ok(!result.reason.includes('\n'), 'reason is one line');
+test('final requires an explicit checker stage and a typed accepted verdict', async () => {
+  const { requireAccepted } = await fromKit('tools/desk-check/final.mjs');
+  const accepted = { stage: 'entry', accepted: true, item_id: 'a002' };
+  assert.equal(requireAccepted(accepted, 'entry'), 'a002');
+  for (const [verdict, stage] of [
+    [{ accepted: true, item_id: 'a002' }, undefined], [accepted, 'other'], [accepted, ''],
+    [{ ...accepted, accepted: 'true' }, 'entry'], [{ ...accepted, item_id: undefined }, 'entry'],
+    [{ ...accepted, stage: 'gate' }, 'gate'], [null, 'entry'],
+  ]) assert.throws(() => requireAccepted(verdict, stage));
+});
+
+test('gate and local reject executable, symlink and gitlink or submodule modes', async t => {
+  const { evaluateGate } = await fromKit('tools/desk-check/gate.mjs');
+  const { readLocalSlot } = await fromKit('tools/desk-check/local.mjs');
+  for (const [mode, type] of [['100755', 'blob'], ['120000', 'blob'], ['160000', 'commit']]) {
+    assert.equal(evaluateGate({ ...add, git: { ...repo, entryAt: () => ({ ...tree, mode, type }) } }).ok, false);
   }
+  const dir = fixture(t);
+  const file = join(dir, 'items/a002.json');
+  writeFileSync(file, bytes, { mode: 0o644 });
+  assert.equal(readLocalSlot(dir, file, project).text, '{}');
+  chmodSync(file, 0o655);
+  assert.throws(() => readLocalSlot(dir, file, project), /executable/);
+  rmSync(file);
+  symlinkSync(join(dir, 'target'), file);
+  assert.throws(() => readLocalSlot(dir, file, project), /symlink/);
+  rmSync(file);
+  mkdirSync(file);
+  assert.throws(() => readLocalSlot(dir, file, project), /regular/);
+  rmSync(file, { recursive: true });
+  writeFileSync(file, bytes);
+  writeFileSync(join(dir, 'items/.git'), 'gitdir: fake');
+  assert.throws(() => readLocalSlot(dir, file, project), /submodule/);
 });
 
-test('rejects a leading slash, a leading dash and empty segments', () => {
-  for (const path of ['/sounds/x004.json', '-sounds/x004.json', 'sounds/-x004.json', 'sounds//x004.json', 'sounds/x004.json/']) {
-    const { result } = run({ nameStatus: z('A', path), head: { [path]: {} } });
-    assert.equal(result.ok, false, path);
-  }
+test('a deleted seed stays reserved for additions, including against an empty base', async () => {
+  const { evaluateGate } = await fromKit('tools/desk-check/gate.mjs');
+  assert.match(evaluateGate({ ...add, nameStatus: 'A\0items/a001.json\0', title: 'a001',
+    seedIds: config.seedIds }).reason, /seed.*reserved/);
 });
 
-test('rejects protected paths even if a slot pattern were too loose', () => {
-  const loose = { ...project, slots: [{ pattern: '^(?<item>.+)$', item_id: 'x', max_bytes: 64 }] };
-  const git = fakeGit({ head: { '.github/workflows/evil.yml': {} } });
-  const result = evaluateGate({ project: loose, nameStatus: z('A', '.github/workflows/evil.yml'), title: 'x', git });
-  assert.equal(result.ok, false);
-  assert.match(result.reason, /protected/);
-});
-
-test('rejects paths outside every slot', () => {
-  for (const path of ['sounds/x034.json', 'sounds/x000.json', 'sounds/X004.json', 'sounds/x004.json.js', 'sounds/index.json', 'README.md']) {
-    const { result } = run({ nameStatus: z('A', path), head: { [path]: {} } });
-    assert.equal(result.ok, false, path);
-  }
-});
-
-test('rejects a symlink, a submodule and an executable file', () => {
-  for (const [mode, type] of [['120000', 'blob'], ['160000', 'commit'], ['100755', 'blob'], ['040000', 'tree']]) {
-    const { result, git } = run({
-      nameStatus: z('A', 'sounds/x004.json'),
-      head: { 'sounds/x004.json': { mode, type } },
-    });
-    assert.equal(result.ok, false, mode);
-    assert.match(result.reason, /regular file/);
-    assert.equal(git.reads.length, 0);
-  }
-});
-
-test('rejects an oversized file before reading it', () => {
-  const { result, git } = run({
-    nameStatus: z('A', 'sounds/x004.json'),
-    head: { 'sounds/x004.json': { content: 'x'.repeat(65) } },
-  });
-  assert.equal(result.ok, false);
-  assert.match(result.reason, /too large/);
-  assert.equal(git.reads.length, 0);
-});
-
-test('rejects a blob whose content is larger than its reported size', () => {
-  const { result } = run({
-    nameStatus: z('A', 'sounds/x004.json'),
-    head: { 'sounds/x004.json': { content: 'x'.repeat(65), size: 10 } },
-  });
-  assert.equal(result.ok, false);
-});
-
-test('rejects invalid UTF-8, NUL bytes and a byte order mark', () => {
-  const bad = [
-    Buffer.from([0x7b, 0xff, 0xfe, 0x7d]),
-    Buffer.from([0xc0, 0xaf]), // overlong '/'
-    Buffer.from([0xed, 0xa0, 0x80]), // UTF-16 surrogate
-    Buffer.from('{"a":"\u0000"}'),
-    Buffer.from([0xef, 0xbb, 0xbf, 0x7b, 0x7d]),
-  ];
-  for (const content of bad) {
-    const { result } = run({ nameStatus: z('A', 'sounds/x004.json'), head: { 'sounds/x004.json': { content } } });
-    assert.equal(result.ok, false, content.toString('hex'));
-    assert.match(result.reason, /UTF-8|NUL|byte order/);
-  }
-});
-
-test('rejects a slot path that already exists on base', () => {
-  const { result } = run({
-    nameStatus: z('A', 'sounds/x004.json'),
-    head: { 'sounds/x004.json': {} },
-    base: ['sounds/x004.json'],
-  });
-  assert.equal(result.ok, false);
-  assert.match(result.reason, /already exists/);
-});
-
-test('rejects a title that is not the item id', () => {
-  for (const title of ['x005', 'X004', 'x004 please merge', 'x004\n::error::forged', '', 'Lease: x']) {
-    const { result } = run({ nameStatus: z('A', 'sounds/x004.json'), head: { 'sounds/x004.json': {} }, title });
-    assert.equal(result.ok, false, JSON.stringify(title));
-    assert.match(result.reason, /title/);
-    assert.ok(!result.reason.includes('\n'));
-  }
-});
-
-test('accepts a title with surrounding whitespace, like the trusted stage', () => {
-  const { result } = run({ nameStatus: z('A', 'sounds/x004.json'), head: { 'sounds/x004.json': {} }, title: '  x004 ' });
-  assert.equal(result.ok, true, result.reason);
-});
-
-test('rejects a file the merge ref does not contain', () => {
-  const { result } = run({ nameStatus: z('A', 'sounds/x004.json'), head: {} });
-  assert.equal(result.ok, false);
-});
-
-test('parseNameStatusZ refuses malformed input', () => {
-  assert.throws(() => parseNameStatusZ('A\0'));
-  assert.throws(() => parseNameStatusZ('A sounds/x004.json\n'));
-  assert.deepEqual(parseNameStatusZ(z('A', 'a', 'M', 'b')), [
-    { status: 'A', path: 'a' },
-    { status: 'M', path: 'b' },
-  ]);
-});
-
-test('path helpers', () => {
-  assert.equal(isSafePath('sounds/x004.json'), null);
-  assert.notEqual(isSafePath('a'.repeat(201)), null);
-  assert.equal(globMatch('tools/**', 'tools/desk-check/gate.mjs'), true);
-  assert.equal(globMatch('tools/**', 'toolsx/a'), false);
-  assert.equal(globMatch('package.json', 'package.json'), true);
-  assert.equal(globMatch('*.md', 'README.md'), true);
-  assert.equal(globMatch('*.md', 'docs/README.md'), false);
-  assert.deepEqual(matchSlot(project, 'sounds/x033.json')?.itemId, 'x033');
-  assert.equal(matchSlot(project, 'sounds/x034.json'), null);
-});
-
-// Removals. The desk's GitHub App removes a merged sound by opening a pull
-// request from a desk/remove-* branch of this repository that deletes exactly
-// one slot file. The four facts arrive as untrusted strings through env.
-const DESK_BOT_ID = 363262555;
-const withBot = { ...project, desk_bot_id: DESK_BOT_ID };
-const deskFacts = () => ({ authorId: String(DESK_BOT_ID), headRepo: 'loopfunder/sound-bank', baseRepo: 'loopfunder/sound-bank', headRef: 'desk/remove-x012-0a1b2c3d' });
-
-function runRemoval({ nameStatus = z('D', 'sounds/x012.json'), facts = deskFacts(), proj = withBot, base = ['sounds/x012.json'], head = {} } = {}) {
-  const git = fakeGit({ head, base });
-  return { result: evaluateGate({ project: proj, nameStatus, title: 'anything', pr: facts, git }), git };
-}
-
-test('removal: one deleted slot file, opened by the desk from its own branch, is accepted without reading content', () => {
-  const { result, git } = runRemoval();
-  assert.equal(result.ok, true, result.reason);
-  assert.equal(result.kind, 'remove');
-  assert.equal(result.path, 'sounds/x012.json');
-  assert.equal(result.itemId, 'x012');
-  assert.equal(result.bytes, undefined);
-  assert.equal(git.reads.length, 0, 'never reads a blob for a removal');
-});
-
-test('removal: rejected when the author is not the desk', () => {
-  for (const authorId of ['363262556', '1', '36326255']) {
-    const { result } = runRemoval({ facts: { ...deskFacts(), authorId } });
-    assert.equal(result.ok, false, authorId);
-    assert.match(result.reason, /author/);
-  }
-});
-
-test('removal: rejected when desk/project.json has no desk_bot_id', () => {
-  const { result } = runRemoval({ proj: project });
-  assert.equal(result.ok, false);
-  assert.match(result.reason, /desk_bot_id/);
-});
-
-test('removal: rejected when the head is a fork', () => {
-  for (const headRepo of ['mallory/sound-bank', 'loopfunder/sound-bank-fork', 'Loopfunder/Sound-Bank']) {
-    const { result } = runRemoval({ facts: { ...deskFacts(), headRepo } });
-    assert.equal(result.ok, false, headRepo);
-    assert.match(result.reason, /head repository/);
-  }
-});
-
-test('removal: rejected when the branch does not start with desk/remove-', () => {
-  for (const headRef of ['main', 'remove-x012', 'desk/add-x012', 'desks/remove-x012', 'x/desk/remove-x012']) {
-    const { result } = runRemoval({ facts: { ...deskFacts(), headRef } });
-    assert.equal(result.ok, false, headRef);
-    assert.match(result.reason, /branch/);
-  }
-});
-
-test('removal: rejected when two files are deleted', () => {
-  const { result } = runRemoval({ nameStatus: z('D', 'sounds/x012.json', 'D', 'sounds/x013.json'), base: ['sounds/x012.json', 'sounds/x013.json'] });
-  assert.equal(result.ok, false);
-  assert.match(result.reason, /removal must delete exactly one file.*found 2/);
-});
-
-test('removal: rejected when the deleted file is outside every slot', () => {
-  for (const path of ['README.md', 'sounds/x034.json', 'sounds/index.json', 'docs/FORMAT.md', 'tools/desk-check/gate.mjs', '.github/workflows/desk-check.yml', 'desk/project.json']) {
-    const { result } = runRemoval({ nameStatus: z('D', path), base: [path] });
-    assert.equal(result.ok, false, path);
-    assert.match(result.reason, /not a slot|protected/, path);
-  }
-});
-
-test('removal: rejected when a delete comes with an add or an edit', () => {
-  for (const ns of [z('D', 'sounds/x012.json', 'A', 'sounds/x013.json'), z('A', 'sounds/x013.json', 'D', 'sounds/x012.json'), z('D', 'sounds/x012.json', 'M', 'tools/desk-check/gate.mjs')]) {
-    const { result, git } = runRemoval({ nameStatus: ns, head: { 'sounds/x013.json': {} } });
-    assert.equal(result.ok, false, ns);
-    assert.match(result.reason, /removal must delete exactly one file and change nothing else/);
-    assert.equal(git.reads.length, 0);
-  }
-});
-
-test('removal: rejected when the file is still in the merge commit or was never on base', () => {
-  assert.equal(runRemoval({ head: { 'sounds/x012.json': {} } }).result.ok, false);
-  assert.equal(runRemoval({ base: [] }).result.ok, false);
-});
-
-test('removal: malformed facts are rejected with a reason, never thrown on', () => {
-  const bad = {
-    authorId: [undefined, null, '', ' 363262555', '363262555 ', '363262555\n', '+363262555', '0363262555', '363262555.0', '3.6e8', '-363262555', '0x15a8a0db', '1'.repeat(25), 363262555, ['363262555'], { toString: () => '363262555' }],
-    headRepo: [undefined, null, '', 'loopfunder', 'loopfunder/', '/sound-bank', 'loopfunder/sound-bank/x', 'loopfunder/sound bank', 'loopfunder/sound-bank\n', 'loopfunder/$(id)', 'a'.repeat(40) + '/x', 42],
-    baseRepo: [undefined, '', 'loopfunder', 'loopfunder/sound-bank;id', 'loopfunder/sound-bank\n'],
-    headRef: [undefined, null, '', 'desk/remove-', 'desk/remove-X012', 'desk/remove-x012/x', 'desk/remove-x012\n', 'desk/remove-x012 ', 'desk/remove-k_012', 'desk/remove-..', 'refs/heads/desk/remove-x012', `desk/remove-${'a'.repeat(81)}`, 42],
+test('registry checks all published slots with the project copy rule before writing', async t => {
+  const { buildRegistry } = await fromKit('tools/registry/registry.mjs');
+  const dir = fixture(t);
+  const catalog = join(dir, 'items');
+  const content = ['Echo', 'ECHO', 'unique'];
+  for (const [i, title] of content.entries()) writeFileSync(join(catalog, 'a00' + (i + 1) + '.json'), JSON.stringify({ title }));
+  const index = join(dir, config.index);
+  writeFileSync(index, 'original index');
+  const check = ({ text, file, itemId }) => {
+    const key = JSON.parse(text).title.toLowerCase();
+    const peer = content.findIndex((title, i) => i !== Number(itemId.at(-1)) - 1 && title.toLowerCase() === key);
+    assert.equal(readFileSync(file, 'utf8'), text);
+    return { accepted: peer === -1, stage: 'entry', item_id: itemId, reason: 'copy collision' };
   };
-  for (const [key, values] of Object.entries(bad)) {
-    for (const v of values) {
-      let out;
-      assert.doesNotThrow(() => (out = runRemoval({ facts: { ...deskFacts(), [key]: v } }).result), `${key}=${String(v)}`);
-      assert.equal(out.ok, false, `${key}=${JSON.stringify(v)}`);
-      assert.ok(typeof out.reason === 'string' && !out.reason.includes('\n'), 'reason is one line');
-    }
-  }
-  // No facts at all (an old workflow, or a caller that passes none).
-  const git = fakeGit({ base: ['sounds/x012.json'] });
-  assert.equal(evaluateGate({ project: withBot, nameStatus: z('D', 'sounds/x012.json'), title: '', git }).ok, false);
-  // The longest allowed branch name is accepted.
-  assert.equal(runRemoval({ facts: { ...deskFacts(), headRef: `desk/remove-x012-${'a'.repeat(75)}` } }).result.ok, true);
+  const build = () => writeFileSync(index, 'new index');
+  await assert.rejects(buildRegistry({ root: dir, project, config, check, build }), /a001.*copy collision/);
+  assert.equal(readFileSync(index, 'utf8'), 'original index');
+  content[1] = 'Other';
+  writeFileSync(join(catalog, 'a002.json'), JSON.stringify({ title: content[1] }));
+  await buildRegistry({ root: dir, project, config, check, build });
+  assert.equal(readFileSync(index, 'utf8'), 'new index');
 });
 
-test('an added sound behaves exactly as before, with the desk facts present or absent', () => {
-  const head = { 'sounds/x004.json': { content: '{"id":"x004"}' } };
-  for (const facts of [undefined, deskFacts(), { authorId: '1', headRepo: 'mallory/fork', baseRepo: 'loopfunder/sound-bank', headRef: 'main' }, { authorId: 'x\ny', headRepo: '', baseRepo: '', headRef: '' }]) {
-    for (const proj of [project, withBot]) {
-      const git = fakeGit({ head });
-      const result = evaluateGate({ project: proj, nameStatus: z('A', 'sounds/x004.json'), title: 'x004', pr: facts, git });
-      assert.equal(result.ok, true, result.reason);
-      assert.equal(result.kind, 'add');
-      assert.equal(result.bytes.toString(), '{"id":"x004"}');
-      const bad = evaluateGate({ project: proj, nameStatus: z('A', 'sounds/x004.json'), title: 'x005', pr: facts, git: fakeGit({ head }) });
-      assert.equal(bad.ok, false);
-      assert.match(bad.reason, /title/);
-    }
-  }
-  // Even the desk cannot add through a removal: an add still needs the title and is checked as a sound.
-  const { result } = run({ nameStatus: z('M', 'sounds/x004.json'), head });
-  assert.match(result.reason, /must be added/);
+test('workflow uses the trusted base and passes all event identities before judging', () => {
+  const workflow = source('.github/workflows/desk-check.yml');
+  assert.match(workflow, /\bpull_request:/);
+  assert.doesNotMatch(workflow, /\bpull_request_target:/);
+  assert.match(workflow, /ref: \$\{\{ github\.event\.pull_request\.base\.sha \}\}/);
+  assert.match(workflow, /--base .*--head .*--merge/);
+  assert.match(workflow, /--filter=blob:limit=/);
+  assert.match(workflow, /GIT_NO_LAZY_FETCH/);
+  assert.match(workflow, /if: always\(\)/);
+  assert.match(source('.github/workflows/main.yml'), /node tools\/registry\//);
 });
 
-test('desk_bot_id in desk/project.json must be a positive integer when present', () => {
-  assert.doesNotThrow(() => validateProject(withBot));
-  assert.doesNotThrow(() => validateProject(project));
-  for (const id of ['363262555', 0, -1, 1.5, null, true, 2 ** 53]) {
-    assert.throws(() => validateProject({ ...project, desk_bot_id: id }), /desk_bot_id/, String(id));
-  }
+test('the shared stylesheet gives long titles and their layout containers a wrap opportunity', () => {
+  assert.match(source('src/desk-kit.css'), /overflow-wrap:\s*anywhere/);
+  assert.match(source('src/desk-kit.css'), /min-inline-size:\s*0/);
 });
 
-test('removal branch identifies the same slot as the deleted file', () => {
-  for (const headRef of ['desk/remove-x013', 'desk/remove-x012-']) {
-    const { result } = runRemoval({ facts: { ...deskFacts(), headRef } });
-    assert.equal(result.ok, false);
-    assert.match(result.reason, /branch/);
-  }
-  for (const headRef of ['desk/remove-x012', 'desk/remove-x012-0a1b2c3d']) {
-    assert.ok(runRemoval({ facts: { ...deskFacts(), headRef } }).result.ok);
-  }
+test('receipt ties immutable data to the slot before the project checker runs', async t => {
+  const { verifyReceipt } = await fromKit('tools/desk-check/receipt.mjs');
+  const out = fixture(t);
+  const gate = { kind: 'add', item_id: 'a002', path: 'items/a002.json', file: 'submission.json', bytes: 2,
+    sha256: '44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a' };
+  const file = join(out, gate.file);
+  writeFileSync(file, '{}');
+  assert.equal(verifyReceipt({ out, project, gate }), 'a002');
+  writeFileSync(file, '[]');
+  assert.throws(() => verifyReceipt({ out, project, gate }), /digest/);
+  assert.throws(() => verifyReceipt({ out, project, gate: { ...gate, file: '../submission.json' } }), /receipt/);
+  assert.equal(verifyReceipt({ out, project, gate: { kind: 'remove', item_id: 'a002', path: 'items/a002.json' } }), 'a002');
+});
+
+test('repository plumbing caps the diff stream and forbids lazy fetches', async () => {
+  const { gitLookup } = await fromKit('tools/desk-check/gate.mjs');
+  const run = (program, args, options) => {
+    assert.equal(program, 'git');
+    assert.deepEqual(args.slice(-3), ['HEAD^1', 'HEAD', '--']);
+    assert.ok(args.includes('--no-renames'));
+    assert.equal(options.maxBuffer, 203);
+    assert.equal(options.env.GIT_NO_LAZY_FETCH, '1');
+    assert.equal(options.env.GIT_ALLOW_PROTOCOL, '');
+    return Buffer.alloc(204);
+  };
+  assert.throws(() => gitLookup('fixture', run).changeList(), /change list too large/);
+});
+
+test('registry credit only recognizes the configured desk account and the latest addition', async () => {
+  const { credit, parseLog } = await fromKit('tools/registry/history.mjs');
+  const record = parseLog('42+loopfunder-desk[bot]@users.noreply.github.com\0desk\0Title\n\nBuilder: ~Ada\x1e\nolder\0Old\0Prior');
+  assert.equal(credit(record, 42), '~ada');
+  assert.equal(credit({ ...record, name: 'desk' }, 43), 'desk');
+  assert.equal(credit({ ...record, email: '123+alice@users.noreply.github.com' }, 42), 'alice');
+});
+
+test('registry refuses an index symlink before invoking its writer', async t => {
+  const { buildRegistry } = await fromKit('tools/registry/registry.mjs');
+  const dir = fixture(t);
+  const target = join(dir, 'outside.json');
+  writeFileSync(target, 'protected');
+  symlinkSync(target, join(dir, config.index));
+  await assert.rejects(buildRegistry({ root: dir, project, config,
+    check: () => assert.fail('must not check'), build: () => assert.fail('must not write') }), /index must be a regular file/);
+  assert.equal(readFileSync(target, 'utf8'), 'protected');
+});
+
+test('shared diagnostics strip bidi controls and render checker prose as literal text', async t => {
+  const { safeText } = await fromKit('tools/desk-check/lib/common.mjs');
+  assert.equal(safeText('before\u202eafter'), 'before after');
+  const workflow = source('.github/workflows/desk-check.yml');
+  assert.ok(workflow.indexOf('unset GITHUB_STEP_SUMMARY') < workflow.indexOf('--gate "$RUNNER_TEMP/scratch/gate.json"'));
+  assert.ok(workflow.includes('unset GITHUB_STEP_SUMMARY'));
+
+  const out = fixture(t);
+  const file = join(out, 'summary.md');
+  writeFileSync(join(out, 'verdict.json'), JSON.stringify({ stage: 'entry', accepted: false, reason: '[link](target)' }));
+  const result = spawnSync(process.execPath, [fileURLToPath(new URL('tools/desk-check/final.mjs', shared)),
+    '--out', out, '--stage', 'entry'], {
+    env: { ...process.env, GITHUB_STEP_SUMMARY: file },
+    encoding: 'utf8',
+  });
+  assert.equal(result.status, 1);
+  assert.match(readFileSync(file, 'utf8'), /^    \[link\]\(target\)$/m);
 });

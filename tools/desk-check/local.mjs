@@ -1,61 +1,55 @@
-#!/usr/bin/env node
-// Runs the same checks CI runs, on one local file.
-//   node tools/desk-check/local.mjs <path-to-your-file>
-//
-// What it cannot check locally: that your pull request changes nothing else,
-// that the path does not exist on main yet, and the pull request title. It
-// prints the title CI will expect.
-import { lstatSync, realpathSync } from 'node:fs';
-import { join, dirname, relative, resolve, sep } from 'node:path';
+import { existsSync, lstatSync, realpathSync } from 'node:fs';
+import { join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { isSafePath, isProtected, matchSlot, decodeUtf8, readBoundedBytes, loadProject, finish } from './lib/common.mjs';
-import { runTemplateCheck } from './template-check.mjs';
+import { parseArgs } from 'node:util';
+import {
+  decodeUtf8, finish, isProtected, isSafePath, loadProject, matchSlot, FileLimitError, readBoundedFile, safeText,
+} from './lib/common.mjs';
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
-
-async function main() {
-  const args = process.argv.slice(2).filter((a) => !a.startsWith('--'));
-  if (args.length !== 1) {
-    console.log('usage: node tools/desk-check/local.mjs <path-to-your-file> [--docker]');
-    process.exit(2);
+export function readLocalSlot(root, file, project) {
+  const path = relative(root, file).split(sep).join('/');
+  const bad = isSafePath(path);
+  if (bad) throw new Error(`bad path: ${bad}`);
+  const match = matchSlot(project, path);
+  if (isProtected(project, path)) throw new Error(`path ${path} is protected`);
+  if (!match) throw new Error(`not a slot path this project accepts: ${path}`);
+  let current = root;
+  const parts = path.split('/');
+  for (const [i, segment] of parts.entries()) {
+    current = join(current, segment);
+    const st = lstatSync(current);
+    if (st.isSymbolicLink()) throw new Error('the slot path must not contain a symlink');
+    if (i < parts.length - 1 && (!st.isDirectory() || existsSync(join(current, '.git')))) {
+      throw new Error('the slot path must not traverse a submodule or non-directory');
+    }
+    if (i === parts.length - 1 && !st.isFile()) throw new Error('the slot must be a regular file');
   }
-  const reject = (reason) => process.exit(finish(null, { accepted: false, reason }));
-  const abs = resolve(args[0]);
-  let st;
-  try {
-    st = lstatSync(abs);
-  } catch {
-    reject(`no such file: ${args[0]}`);
-  }
-  if (st.isSymbolicLink() || !st.isFile()) reject('the file must be a regular file, not a symlink or folder');
-  const rel = relative(realpathSync(ROOT), realpathSync(abs)).split(sep).join('/');
-  if (rel.startsWith('..')) reject('the file must be inside this repository, at its slot path');
-
-  const project = loadProject(join(ROOT, 'desk', 'project.json'));
-  const unsafe = isSafePath(rel);
-  if (unsafe) reject(`bad path: ${unsafe}`);
-  if (isProtected(project, rel)) reject(`path ${rel} is protected`);
-  const match = matchSlot(project, rel);
-  if (!match) reject(`path ${rel} is not a slot this project accepts`);
-  if (st.size > match.slot.max_bytes) reject(`file is too large (${st.size} bytes, max ${match.slot.max_bytes})`);
+  if (realpathSync(file) !== join(realpathSync(root), path)) throw new Error('the file resolved outside its slot path');
   let bytes;
   try {
-    bytes = readBoundedBytes(abs, match.slot.max_bytes);
+    bytes = readBoundedFile(file, match.slot.max_bytes, { nonExecutable: true });
   } catch (error) {
-    reject(error.message);
+    if (error instanceof FileLimitError) throw new Error(`too large to verify: file exceeds ${match.slot.max_bytes} bytes`);
+    throw error;
   }
-  if (bytes.length === 0) reject('file is empty');
+  if (!bytes.length) throw new Error('file is empty');
   const decoded = decodeUtf8(bytes);
-  if (decoded.reason) reject(decoded.reason);
-
-  console.log(`path: ${rel}`);
-  console.log(`item: ${match.itemId}  (your pull request title must be exactly: ${match.itemId})`);
-  console.log('not checked locally: the pull request adds only this file, and the path is not on main yet');
-
-  const verdict = await runTemplateCheck({ text: decoded.text, path: rel, itemId: match.itemId, root: ROOT });
-  process.exitCode = finish(null, verdict);
+  if (decoded.reason) throw new Error(decoded.reason);
+  return { root, file, path, itemId: match.itemId, groups: match.groups, text: decoded.text };
 }
 
-main().catch(error => {
-  process.exitCode = finish(null, { accepted: false, reason: error.message });
-});
+async function main() {
+  try {
+    const { positionals, values } = parseArgs({ allowPositionals: true, options: { docker: { type: 'boolean' } } });
+    if (positionals.length !== 1) throw new Error('usage: node tools/desk-check/local.mjs <slot file> [--docker]');
+    const root = fileURLToPath(new URL('../../', import.meta.url));
+    const submission = readLocalSlot(root, resolve(positionals[0]), loadProject(join(root, 'desk/project.json')));
+    const { runTemplateCheck } = await import('./template-check.mjs');
+    console.log(`Slot: ${submission.path} | Pull request title must be exactly: ${submission.itemId}`);
+    return finish(null, await runTemplateCheck({ ...submission, docker: values.docker === true }));
+  } catch (error) {
+    return finish(null, { accepted: false, reason: safeText(error.message) });
+  }
+}
+
+if (import.meta.main) process.exitCode = await main();

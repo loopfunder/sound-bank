@@ -83,7 +83,7 @@ test('real sound slot passes gate and the checker and verdict fail closed on cha
 
     const removal = evaluateGate({
       project, nameStatus: 'D\0sounds/x004.json\0', title: 'remove x004',
-      pr: { authorId: String(project.desk_bot_id), baseRepo: 'loopfunder/sound-bank', headRepo: 'loopfunder/sound-bank', headRef: 'desk/remove-x004' },
+      pr: { authorId: String(project.desk_bot_id), baseRepo: 'loopfunder/sound-bank', headRepo: 'loopfunder/sound-bank', headRef: 'desk/remove-x004-deadbeef' },
       git: { existsOnBase: () => true, entryAt: () => null },
     });
     assert.equal(removal.ok, true, removal.reason);
@@ -136,7 +136,7 @@ test('binary input and change-list reads enforce their budgets before processing
     const result = run('gate.mjs', ['--name-status', path, '--out', scratch, '--repo', scratch,
       '--project', join(root, 'desk/project.json')]);
     assert.equal(result.status, 1);
-    assert.match(result.stdout, /REJECTED:.*4096/);
+    assert.match(result.stdout, /REJECTED:.*203/);
   } finally {
     rmSync(scratch, { recursive: true, force: true });
   }
