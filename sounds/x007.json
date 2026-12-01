@@ -1,0 +1,49 @@
+{
+  "id": "x007",
+  "title": "Token in a Glass Jar",
+  "kind": "coin",
+  "duration_ms": 196,
+  "filter": 1,
+  "sources": [
+    {
+      "wave": "triangle",
+      "gain": 5900,
+      "start_hz": 392,
+      "end_hz": 588,
+      "delay_ms": 0,
+      "attack_ms": 3,
+      "hold_ms": 5,
+      "release_ms": 36
+    },
+    {
+      "wave": "square",
+      "gain": 2100,
+      "start_hz": 1175,
+      "end_hz": 1175,
+      "delay_ms": 19,
+      "attack_ms": 2,
+      "hold_ms": 3,
+      "release_ms": 23
+    },
+    {
+      "wave": "triangle",
+      "gain": 7600,
+      "start_hz": 1760,
+      "end_hz": 1751,
+      "delay_ms": 30,
+      "attack_ms": 2,
+      "hold_ms": 8,
+      "release_ms": 112
+    },
+    {
+      "wave": "triangle",
+      "gain": 3100,
+      "start_hz": 2349,
+      "end_hz": 2349,
+      "delay_ms": 36,
+      "attack_ms": 2,
+      "hold_ms": 8,
+      "release_ms": 62
+    }
+  ]
+}
