@@ -1,0 +1,29 @@
+{
+  "id": "x004",
+  "title": "Felt Stop",
+  "kind": "click",
+  "duration_ms": 83,
+  "filter": 3,
+  "sources": [
+    {
+      "wave": "triangle",
+      "gain": 10600,
+      "start_hz": 430,
+      "end_hz": 125,
+      "delay_ms": 0,
+      "attack_ms": 5,
+      "hold_ms": 1,
+      "release_ms": 49
+    },
+    {
+      "wave": "square",
+      "gain": 2700,
+      "start_hz": 585,
+      "end_hz": 262,
+      "delay_ms": 2,
+      "attack_ms": 1,
+      "hold_ms": 1,
+      "release_ms": 11
+    }
+  ]
+}
