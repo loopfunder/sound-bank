@@ -1,0 +1,17 @@
+{
+  "item_id": "x018",
+  "title": "Panel warning",
+  "brief": "An intermediate pad. Give a short warning two notes of deliberately uneven emphasis.\n\nKind alarm, 120 to 650 ms inclusive, exact RMS 1300 to 6900 in PCM units inclusive. Try layering a short transient over a longer tone, or stagger two notes.\n\nUse docs/FORMAT.md and save your patch at sounds/x018.json. Run node tools/desk-check/local.mjs sounds/x018.json and open a pull request titled x018 that adds only the sound file.",
+  "acceptance": "One new file at sounds/x018.json, at most 4096 bytes. Kind alarm, 120 to 650 ms inclusive, exact RMS 1300 to 6900 in PCM units inclusive. Follow docs/FORMAT.md. The renderer checks silence, clipping, DC offset and similarity to the bank. node tools/desk-check/local.mjs sounds/x018.json must print ACCEPTED.",
+  "points": 20,
+  "slot_path": "sounds/x018.json",
+  "check_kind": "auto",
+  "depends_on": [],
+  "spec": {
+    "kind": "alarm",
+    "min_ms": 120,
+    "max_ms": 650,
+    "min_rms": 1300,
+    "max_rms": 6900
+  }
+}

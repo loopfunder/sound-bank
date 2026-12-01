@@ -1,0 +1,49 @@
+{
+  "id": "x003",
+  "title": "Cabin Beacon",
+  "kind": "alarm",
+  "duration_ms": 650,
+  "filter": 1,
+  "sources": [
+    {
+      "wave": "triangle",
+      "gain": 11300,
+      "start_hz": 460,
+      "end_hz": 620,
+      "delay_ms": 0,
+      "attack_ms": 13,
+      "hold_ms": 50,
+      "release_ms": 82
+    },
+    {
+      "wave": "triangle",
+      "gain": 12500,
+      "start_hz": 621,
+      "end_hz": 750,
+      "delay_ms": 146,
+      "attack_ms": 9,
+      "hold_ms": 44,
+      "release_ms": 85
+    },
+    {
+      "wave": "triangle",
+      "gain": 9600,
+      "start_hz": 760,
+      "end_hz": 420,
+      "delay_ms": 285,
+      "attack_ms": 14,
+      "hold_ms": 85,
+      "release_ms": 190
+    },
+    {
+      "wave": "triangle",
+      "gain": 4500,
+      "start_hz": 318,
+      "end_hz": 320,
+      "delay_ms": 405,
+      "attack_ms": 24,
+      "hold_ms": 22,
+      "release_ms": 160
+    }
+  ]
+}

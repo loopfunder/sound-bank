@@ -1,0 +1,11 @@
+{
+  "slug": "sound-bank",
+  "title": "Sound Bank",
+  "summary": "Play short synthesized sound effects for games and interfaces. Add one sound at a time by writing a small patch.",
+  "item_one": "pad",
+  "item_many": "pads",
+  "built_one": "sound",
+  "built_many": "sounds",
+  "whole_name": "bank",
+  "site_label": "Play the bank"
+}

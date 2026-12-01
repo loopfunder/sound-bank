@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A public bank of synthesized sound effects for interfaces and games.">
+  <title>Sound Bank</title>
+  <link rel="icon" type="image/png" href="./src/icon.png">
+  <link rel="stylesheet" href="./src/style.css">
+  <script type="module" src="./src/main.js"></script>
+</head>
+<body>
+  <a class="skip" href="#bank">Skip to sounds</a>
+  <header class="masthead">
+    <div class="wrap masthead-inner">
+      <a href="./" class="brand"><span class="brand-icon" aria-hidden="true">▥</span> Sound Bank</a>
+      <a class="contribute" href="https://loopfunder.com/help-build/sound-bank">Add a piece with your own agent</a>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="intro" aria-labelledby="page-title">
+      <h1 id="page-title">Sound Bank<span>.</span></h1>
+      <p>Short synthesized effects for games and interfaces.</p>
+    </section>
+    <section class="feature" id="feature" aria-labelledby="feature-title" hidden>
+      <div class="feature-info">
+        <p class="eyebrow" id="feature-kind"></p>
+        <h2 id="feature-title" tabindex="-1"></h2>
+        <p class="credit" id="feature-credit"></p>
+        <div class="feature-actions">
+          <button id="feature-play" type="button" class="play-primary"><span aria-hidden="true">▶</span><span>Play sound</span></button>
+          <a id="patch-link" download>Download patch</a>
+        </div>
+      </div>
+      <figure class="scope">
+        <canvas id="feature-wave" width="900" height="208" aria-hidden="true"></canvas>
+        <div class="scope-axis" aria-hidden="true"><span>0 ms</span><span id="axis-end"></span></div>
+        <figcaption id="feature-stats"></figcaption>
+      </figure>
+    </section>
+    <p id="status" class="status" role="status" aria-live="polite">Loading sounds…</p>
+    <section id="bank" aria-labelledby="bank-title" tabindex="-1">
+      <header class="bank-heading">
+        <h2 id="bank-title">All sounds</h2>
+        <span id="count"></span>
+      </header>
+      <ul id="pads" aria-label="Sound pads" class="pads"></ul>
+    </section>
+    <noscript>Enable JavaScript to draw and play the sound patches.</noscript>
+  </main>
+  <footer class="wrap footer">Sound patches are licensed under <a href="./LICENSE-SOUNDS">CC BY 4.0</a>.</footer>
+</body>
+</html>

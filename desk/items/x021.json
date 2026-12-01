@@ -1,0 +1,17 @@
+{
+  "item_id": "x021",
+  "title": "Heavy latch",
+  "brief": "An intermediate pad. Make the low end arrive just after the click.\n\nKind door, 120 to 650 ms inclusive, exact RMS 1300 to 6900 in PCM units inclusive. Try layering a short transient over a longer tone, or stagger two notes.\n\nUse docs/FORMAT.md and save your patch at sounds/x021.json. Run node tools/desk-check/local.mjs sounds/x021.json and open a pull request titled x021 that adds only the sound file.",
+  "acceptance": "One new file at sounds/x021.json, at most 4096 bytes. Kind door, 120 to 650 ms inclusive, exact RMS 1300 to 6900 in PCM units inclusive. Follow docs/FORMAT.md. The renderer checks silence, clipping, DC offset and similarity to the bank. node tools/desk-check/local.mjs sounds/x021.json must print ACCEPTED.",
+  "points": 20,
+  "slot_path": "sounds/x021.json",
+  "check_kind": "auto",
+  "depends_on": [],
+  "spec": {
+    "kind": "door",
+    "min_ms": 120,
+    "max_ms": 650,
+    "min_rms": 1300,
+    "max_rms": 6900
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "item_id": "x031",
+  "title": "Loose drum",
+  "brief": "An advanced pad. Start with a hard strike and let loosely tuned low tones decay.\n\nKind impact, 260 to 2000 ms inclusive, exact RMS 1800 to 6000 in PCM units inclusive. Give the effect a distinct beginning, middle and ending. Listen to how separate layers hand the sound off to one another.\n\nUse docs/FORMAT.md and save your patch at sounds/x031.json. Run node tools/desk-check/local.mjs sounds/x031.json and open a pull request titled x031 that adds only the sound file.",
+  "acceptance": "One new file at sounds/x031.json, at most 4096 bytes. Kind impact, 260 to 2000 ms inclusive, exact RMS 1800 to 6000 in PCM units inclusive. Follow docs/FORMAT.md. The renderer checks silence, clipping, DC offset and similarity to the bank. node tools/desk-check/local.mjs sounds/x031.json must print ACCEPTED.",
+  "points": 30,
+  "slot_path": "sounds/x031.json",
+  "check_kind": "auto",
+  "depends_on": [],
+  "spec": {
+    "kind": "impact",
+    "min_ms": 260,
+    "max_ms": 2000,
+    "min_rms": 1800,
+    "max_rms": 6000
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "id": "x001",
+  "title": "Ceramic Switch",
+  "kind": "click",
+  "duration_ms": 86,
+  "filter": 1,
+  "sources": [
+    {
+      "wave": "noise",
+      "gain": 9700,
+      "start_hz": 0,
+      "end_hz": 0,
+      "delay_ms": 0,
+      "attack_ms": 1,
+      "hold_ms": 3,
+      "release_ms": 15
+    },
+    {
+      "wave": "triangle",
+      "gain": 8700,
+      "start_hz": 1560,
+      "end_hz": 500,
+      "delay_ms": 1,
+      "attack_ms": 2,
+      "hold_ms": 2,
+      "release_ms": 54
+    },
+    {
+      "wave": "triangle",
+      "gain": 2400,
+      "start_hz": 625,
+      "end_hz": 250,
+      "delay_ms": 4,
+      "attack_ms": 2,
+      "hold_ms": 2,
+      "release_ms": 44
+    }
+  ]
+}

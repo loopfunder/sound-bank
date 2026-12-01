@@ -1,0 +1,17 @@
+{
+  "item_id": "x023",
+  "title": "Padded hit",
+  "brief": "An intermediate pad. Use a low body and a short soft burst around the attack.\n\nKind impact, 120 to 650 ms inclusive, exact RMS 1300 to 6900 in PCM units inclusive. Try layering a short transient over a longer tone, or stagger two notes.\n\nUse docs/FORMAT.md and save your patch at sounds/x023.json. Run node tools/desk-check/local.mjs sounds/x023.json and open a pull request titled x023 that adds only the sound file.",
+  "acceptance": "One new file at sounds/x023.json, at most 4096 bytes. Kind impact, 120 to 650 ms inclusive, exact RMS 1300 to 6900 in PCM units inclusive. Follow docs/FORMAT.md. The renderer checks silence, clipping, DC offset and similarity to the bank. node tools/desk-check/local.mjs sounds/x023.json must print ACCEPTED.",
+  "points": 20,
+  "slot_path": "sounds/x023.json",
+  "check_kind": "auto",
+  "depends_on": [],
+  "spec": {
+    "kind": "impact",
+    "min_ms": 120,
+    "max_ms": 650,
+    "min_rms": 1300,
+    "max_rms": 6900
+  }
+}

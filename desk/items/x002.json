@@ -1,0 +1,17 @@
+{
+  "item_id": "x002",
+  "title": "Copper Token",
+  "brief": "An intermediate pad. An ascending two-note token pickup with a bright tick.\n\nKind coin, 120 to 650 ms inclusive, exact RMS 1300 to 6900 in PCM units inclusive. Try layering a short transient over a longer tone, or stagger two notes.\n\nUse docs/FORMAT.md and save your patch at sounds/x002.json. Run node tools/desk-check/local.mjs sounds/x002.json and open a pull request titled x002 that adds only the sound file.",
+  "acceptance": "One new file at sounds/x002.json, at most 4096 bytes. Kind coin, 120 to 650 ms inclusive, exact RMS 1300 to 6900 in PCM units inclusive. Follow docs/FORMAT.md. The renderer checks silence, clipping, DC offset and similarity to the bank. node tools/desk-check/local.mjs sounds/x002.json must print ACCEPTED.",
+  "points": 20,
+  "slot_path": "sounds/x002.json",
+  "check_kind": "auto",
+  "depends_on": [],
+  "spec": {
+    "kind": "coin",
+    "min_ms": 120,
+    "max_ms": 650,
+    "min_rms": 1300,
+    "max_rms": 6900
+  }
+}

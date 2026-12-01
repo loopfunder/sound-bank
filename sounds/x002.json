@@ -1,0 +1,39 @@
+{
+  "id": "x002",
+  "title": "Copper Token",
+  "kind": "coin",
+  "duration_ms": 222,
+  "filter": 1,
+  "sources": [
+    {
+      "wave": "triangle",
+      "gain": 10000,
+      "start_hz": 740,
+      "end_hz": 880,
+      "delay_ms": 0,
+      "attack_ms": 3,
+      "hold_ms": 15,
+      "release_ms": 73
+    },
+    {
+      "wave": "triangle",
+      "gain": 10500,
+      "start_hz": 1174,
+      "end_hz": 1318,
+      "delay_ms": 53,
+      "attack_ms": 4,
+      "hold_ms": 14,
+      "release_ms": 122
+    },
+    {
+      "wave": "triangle",
+      "gain": 2800,
+      "start_hz": 2250,
+      "end_hz": 2000,
+      "delay_ms": 53,
+      "attack_ms": 1,
+      "hold_ms": 3,
+      "release_ms": 31
+    }
+  ]
+}

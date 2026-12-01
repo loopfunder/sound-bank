@@ -1,0 +1,17 @@
+node_modules/
+.DS_Store
+*.log
+# CI scratch space; never committed
+scratch/
+base/
+pr.git/
+_site/
+# the sound list is built when the site is deployed (or locally: npm run registry)
+sounds/index.json
+.env
+.env.*
+witnesses/
+# Local project inputs
+/SPEC.md
+/IDEA.json
+/scratch-sound-*/
