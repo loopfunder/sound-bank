@@ -54,17 +54,20 @@ export function waveform(samples, bins) {
   return extrema;
 }
 
+export function patchUrl(address, id) {
+  const url = new URL(address);
+  url.hash = id;
+  return url.href;
+}
+
 function draw(canvas, samples, color, detailed = false) {
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
   const { width, height } = canvas;
   const center = height / 2;
-  const bins = detailed ? 225 : 112;
+  const bins = detailed ? 300 : 130;
   const step = width / bins;
   ctx.clearRect(0, 0, width, height);
-  ctx.fillStyle = '#354033';
-  for (let bar = 0; bar <= 4; bar++) ctx.fillRect(Math.min(width - 1, bar * width / 4), 0, 1, height);
-  ctx.fillRect(0, center, width, 1);
   const data = waveform(samples, bins);
   const peak = data.reduce((max, [low, high]) => Math.max(max, Math.abs(low), Math.abs(high)), 1);
   const scale = (center - 6) / peak;
@@ -139,14 +142,38 @@ async function mount() {
   const bank = new Map(sounds.map((entry) => [entry.patch.id, { ...entry, samples: render(entry.patch) }]));
   const cards = new Map();
   const playback = createPlayback();
+  const shelfState = byId('catalogue-state');
+  const manual = byId('manual-share');
   let selected;
   let playing;
 
   byId('count').textContent = `${bank.size} ${bank.size === 1 ? 'sound' : 'sounds'}`;
-  status.textContent = fallback ? 'Preview catalogue. Only available starter pads are shown.' : '';
+  shelfState.hidden = !fallback && bank.size > 0;
+  shelfState.textContent = fallback ? 'Preview catalogue · Showing available starter patches.' : '';
   if (bank.size === 0) {
-    status.textContent = fallback ? 'Could not load the sound bank. Try reloading the page.' : 'There are no sounds in the bank yet.';
+    shelfState.textContent = fallback ? 'The library could not be loaded. Reload this page to try again.' : 'The shelf is quiet. The first checked patch will appear here, ready to play.';
     return;
+  }
+
+  let feedbackTimer;
+  async function share(id) {
+    const address = patchUrl(location.href, id);
+    try {
+      await navigator.clipboard.writeText(address);
+      manual.hidden = true;
+      status.textContent = `Link copied for ${bank.get(id).patch.title}.`;
+      const note = byId('copy-note');
+      note.textContent = status.textContent;
+      clearTimeout(feedbackTimer);
+      feedbackTimer = setTimeout(() => { note.textContent = ''; }, 2500);
+    } catch {
+      manual.hidden = false;
+      const input = manual.querySelector('input');
+      input.value = address;
+      input.focus();
+      input.select();
+      status.textContent = 'Clipboard unavailable. Copy the selected patch address.';
+    }
   }
 
   function updatePlaying() {
@@ -157,6 +184,7 @@ async function mount() {
       card.button.setAttribute('aria-label', `${active ? 'Stop' : 'Play'} ${bank.get(id).patch.title}`);
     }
     const active = selected === playing;
+    feature.classList.toggle('is-playing', active);
     featurePlay.firstElementChild.textContent = active ? '■' : '▶';
     featurePlay.lastElementChild.textContent = active ? 'Stop sound' : 'Play sound';
     featurePlay.setAttribute('aria-label', `${active ? 'Stop' : 'Play'} ${bank.get(selected).patch.title}`);
@@ -166,13 +194,21 @@ async function mount() {
     if (selected === id) return;
     const { patch, author, samples, stats } = bank.get(id);
     selected = id;
-    byId('feature-kind').textContent = patch.kind;
+    feature.style.setProperty('--duration', `${stats.duration_ms}ms`);
+    byId('feature-kind').textContent = `${id} / ${patch.kind}`;
     byId('feature-title').textContent = patch.title;
     byId('feature-credit').textContent = `By ${author}`;
     byId('axis-end').textContent = `${stats.duration_ms} ms`;
-    byId('feature-stats').textContent = `Waveform · ${stats.duration_ms} ms · RMS ${stats.rms} · peak ${stats.peak} · ${stats.sources} ${stats.sources === 1 ? 'source' : 'sources'}`;
+    byId('feature-stats').replaceChildren();
+    for (const [label, value] of [['Duration', `${stats.duration_ms} ms`], ['RMS', stats.rms], ['Peak', stats.peak], ['Sources', stats.sources]]) {
+      const field = document.createElement('span');
+      const number = document.createElement('strong');
+      number.textContent = value.toLocaleString('en-US');
+      field.append(label, number);
+      byId('feature-stats').append(field);
+    }
     byId('patch-link').href = `./sounds/${id}.json`;
-    draw(byId('feature-wave'), samples, '#f2bf65', true);
+    draw(byId('feature-wave'), samples, '#ffc975', true);
     for (const [cardId, card] of cards) {
       if (id === cardId) card.link.setAttribute('aria-current', 'true');
       else card.link.removeAttribute('aria-current');
@@ -211,6 +247,9 @@ async function mount() {
   for (const [id, { patch, author, samples, stats }] of bank) {
     const pad = document.createElement('li');
     pad.className = 'pad';
+    const tag = document.createElement('p');
+    tag.className = 'patch-tag';
+    tag.textContent = `${id} / ${patch.kind}`;
     const top = document.createElement('div');
     top.className = 'pad-top';
     const heading = document.createElement('h3');
@@ -234,21 +273,28 @@ async function mount() {
     credit.className = 'credit';
     credit.textContent = `By ${author}`;
     const canvas = document.createElement('canvas');
-    canvas.width = 448;
+    canvas.width = 640;
     canvas.height = 86;
     canvas.setAttribute('aria-hidden', 'true');
-    draw(canvas, samples, '#a9b897');
+    draw(canvas, samples, '#a9c5a6');
     const details = document.createElement('p');
     details.className = 'pad-stats';
-    details.textContent = `${patch.kind} · ${stats.duration_ms} ms · RMS ${stats.rms}`;
-    pad.append(top, credit, canvas, details);
+    details.textContent = `${stats.duration_ms} ms · ${stats.sources} ${stats.sources === 1 ? 'source' : 'sources'} · RMS ${stats.rms.toLocaleString('en-US')}`;
+    const copy = document.createElement('button');
+    copy.type = 'button';
+    copy.className = 'card-copy';
+    copy.textContent = 'Copy link';
+    copy.setAttribute('aria-label', `Copy link to ${patch.title}`);
+    copy.addEventListener('click', () => void share(id));
+    pad.append(tag, top, credit, canvas, details, copy);
     byId('pads').append(pad);
     cards.set(id, { link, button });
   }
 
   featurePlay.addEventListener('click', () => void toggle(selected));
-  connectSoundLinks(window, cards, select, byId('feature-title'));
+  byId('feature-copy').addEventListener('click', () => void share(selected));
   feature.hidden = false;
+  connectSoundLinks(window, cards, select, byId('feature-title'));
 }
 
 if (typeof document !== 'undefined') void mount();

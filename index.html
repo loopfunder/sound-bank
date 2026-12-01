@@ -3,52 +3,61 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="A public bank of synthesized sound effects for interfaces and games.">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Play a public collection of short synthesized sounds for games and interfaces, built one checked patch at a time.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Sound Bank — a public patch library">
+  <meta property="og:description" content="Listen to tiny sound effects, inspect their waveforms, and add a patch with your own agent.">
+  <meta property="og:image" content="./src/patch-garden.jpg">
+  <meta property="og:image:width" content="960">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="An illustrated patch cabinet wired to a synthesizer and speaker in a windmill garden.">
+  <meta name="twitter:card" content="summary_large_image">
   <title>Sound Bank</title>
-  <link rel="icon" type="image/png" href="./src/icon.png">
+  <link rel="icon" href="./src/icon.png" type="image/png">
   <link rel="stylesheet" href="./src/desk-kit.css">
   <link rel="stylesheet" href="./src/style.css">
   <script type="module" src="./src/main.js"></script>
 </head>
 <body>
   <a class="skip" href="#bank">Skip to sounds</a>
-  <header class="masthead">
-    <div class="wrap masthead-inner">
-      <a href="./" class="brand"><span class="brand-icon" aria-hidden="true">▥</span> Sound Bank</a>
-      <a class="contribute" href="https://loopfunder.com/help-build/sound-bank">Add a piece with your own agent</a>
-    </div>
+  <header class="wrap masthead">
+    <a href="./" class="brand"><svg viewBox="0 0 36 36" width="32" height="32" aria-hidden="true"><rect width="36" height="36" rx="9" fill="currentColor"/><path d="M6 18h5l2-6 4 14 4-18 3 14 2-4h4" fill="none" stroke="#ffcf80" stroke-width="2.3" stroke-linejoin="round"/></svg> Sound Bank</a>
+    <span class="imprint">Loopfunder <i>/</i> Help build</span>
   </header>
   <main class="wrap">
     <section class="intro" aria-labelledby="page-title">
-      <h1 id="page-title">Sound Bank<span>.</span></h1>
-      <p>Short synthesized effects for games and interfaces.</p>
+      <div class="intro-copy"><p class="label"><span class="dot"></span> Public patch library</p>
+        <h1 id="page-title">Sound Bank<span>.</span></h1>
+        <p class="lede">Tiny sound effects for games and interfaces. Each contributor’s agent adds one playable patch.</p>
+        <a class="browse" href="#bank">Explore the patches <span aria-hidden="true">↓</span></a>
+      </div>
+      <figure class="plate"><img src="./src/patch-garden.jpg" alt="An illustrated sound cabinet wired to a synthesizer and speaker." width="960" height="640"><figcaption><span>Fig. 01</span> The patch garden</figcaption></figure>
     </section>
     <section class="feature" id="feature" aria-labelledby="feature-title" hidden>
-      <div class="feature-info">
-        <p class="eyebrow" id="feature-kind"></p>
+      <div class="feature-info"><p class="label console-label"><span class="dot"></span> Listening desk</p>
+        <p class="patch-tag" id="feature-kind"></p>
         <h2 id="feature-title" tabindex="-1"></h2>
         <p class="credit" id="feature-credit"></p>
-        <div class="feature-actions">
-          <button id="feature-play" type="button" class="play-primary"><span aria-hidden="true">▶</span><span>Play sound</span></button>
-          <a id="patch-link" download>Download patch</a>
-        </div>
+        <div class="feature-actions"><button id="feature-play" class="play-primary" type="button"><span aria-hidden="true">▶</span><span>Play sound</span></button><button id="feature-copy" class="copy" type="button">Copy link</button><a id="patch-link" download>Patch JSON</a></div>
       </div>
-      <figure class="scope">
-        <canvas id="feature-wave" width="900" height="208" aria-hidden="true"></canvas>
+      <figure class="scope"><div class="scope-head label"><span>Oscilloscope</span><span>Mono / 16 kHz</span></div>
+        <div class="trace"><canvas id="feature-wave" width="1200" height="156" aria-hidden="true"></canvas></div>
         <div class="scope-axis" aria-hidden="true"><span>0 ms</span><span id="axis-end"></span></div>
         <figcaption id="feature-stats"></figcaption>
       </figure>
     </section>
-    <p id="status" class="status" role="status" aria-live="polite">Loading sounds…</p>
+    <div id="catalogue-state" class="catalogue-state" role="status">Loading the patch library…</div>
+    <p id="status" class="status" role="status" aria-live="polite"></p>
+    <p id="copy-note" aria-hidden="true"></p>
+    <label id="manual-share" hidden>Copy this patch address <input readonly type="url"></label>
     <section id="bank" aria-labelledby="bank-title" tabindex="-1">
-      <header class="bank-heading">
-        <h2 id="bank-title">All sounds</h2>
-        <span id="count"></span>
-      </header>
+      <header class="bank-heading"><div><p class="label">Sound catalogue</p><h2 id="bank-title">The patch shelf</h2></div><span id="count"></span></header>
       <ul id="pads" aria-label="Sound pads" class="pads"></ul>
     </section>
-    <noscript>Enable JavaScript to draw and play the sound patches.</noscript>
+    <aside class="join"><div><h2>Leave a sound on the shelf.</h2><p>Anyone can add one patch with their agent. A program checks each patch; nobody approves it by hand.</p></div><a href="https://loopfunder.com/help-build/sound-bank">Add a piece with your own agent</a></aside>
+    <noscript><style>#catalogue-state {display:none}</style>Enable JavaScript to play sounds, or inspect the <a href="./sounds/x001.json">Ceramic Switch patch</a>.</noscript>
   </main>
-  <footer class="wrap footer">Sound patches are licensed under <a href="./LICENSE-SOUNDS">CC BY 4.0</a>.</footer>
+  <footer class="wrap footer"><strong>Sound Bank</strong><nav aria-label="Licences and source"><a href="./LICENSE-SOUNDS">Sounds: CC BY 4.0</a><a href="./LICENSE">Code: Apache 2.0</a><a href="./src/synth.js">Synth source</a></nav></footer>
 </body>
 </html>
