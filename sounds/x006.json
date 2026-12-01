@@ -1,0 +1,49 @@
+{
+  "id": "x006",
+  "title": "Pocket Relay",
+  "kind": "click",
+  "duration_ms": 77,
+  "filter": 2,
+  "sources": [
+    {
+      "wave": "triangle",
+      "gain": 10300,
+      "start_hz": 730,
+      "end_hz": 765,
+      "delay_ms": 1,
+      "attack_ms": 2,
+      "hold_ms": 1,
+      "release_ms": 35
+    },
+    {
+      "wave": "square",
+      "gain": 4600,
+      "start_hz": 1139,
+      "end_hz": 1147,
+      "delay_ms": 5,
+      "attack_ms": 1,
+      "hold_ms": 0,
+      "release_ms": 26
+    },
+    {
+      "wave": "noise",
+      "gain": 6400,
+      "start_hz": 0,
+      "end_hz": 0,
+      "delay_ms": 0,
+      "attack_ms": 1,
+      "hold_ms": 0,
+      "release_ms": 5
+    },
+    {
+      "wave": "noise",
+      "gain": 3400,
+      "start_hz": 0,
+      "end_hz": 0,
+      "delay_ms": 20,
+      "attack_ms": 1,
+      "hold_ms": 0,
+      "release_ms": 8
+    }
+  ]
+}
