@@ -1,0 +1,39 @@
+{
+  "id": "x007",
+  "title": "Porcelain Lift",
+  "kind": "coin",
+  "duration_ms": 165,
+  "filter": 2,
+  "sources": [
+    {
+      "wave": "triangle",
+      "gain": 10800,
+      "start_hz": 560,
+      "end_hz": 920,
+      "delay_ms": 0,
+      "attack_ms": 6,
+      "hold_ms": 6,
+      "release_ms": 72
+    },
+    {
+      "wave": "square",
+      "gain": 4500,
+      "start_hz": 1440,
+      "end_hz": 1750,
+      "delay_ms": 17,
+      "attack_ms": 3,
+      "hold_ms": 4,
+      "release_ms": 31
+    },
+    {
+      "wave": "triangle",
+      "gain": 5600,
+      "start_hz": 1070,
+      "end_hz": 1840,
+      "delay_ms": 39,
+      "attack_ms": 7,
+      "hold_ms": 9,
+      "release_ms": 80
+    }
+  ]
+}

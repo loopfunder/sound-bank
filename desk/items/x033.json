@@ -1,9 +1,9 @@
 {
   "item_id": "x033",
-  "title": "Bonus cascade",
-  "brief": "An advanced pad. Stagger several bright pitches so the end rings out.\n\nKind coin, 260 to 2000 ms inclusive, exact RMS 1800 to 6000 in PCM units inclusive. Give the effect a distinct beginning, middle and ending. Listen to how separate layers hand the sound off to one another.\n\nUse docs/FORMAT.md and save your patch at sounds/x033.json. Run node tools/desk-check/local.mjs sounds/x033.json and open a pull request titled x033 that adds only the sound file.",
-  "acceptance": "One new file at sounds/x033.json, at most 4096 bytes. Kind coin, 260 to 2000 ms inclusive, exact RMS 1800 to 6000 in PCM units inclusive. Follow docs/FORMAT.md. The renderer checks silence, clipping, DC offset and similarity to the bank. node tools/desk-check/local.mjs sounds/x033.json must print ACCEPTED.",
-  "points": 30,
+  "title": "Pickup cascade",
+  "brief": "Scatter bright pitches up a staircase and let the last one ring across the earlier decays. Vary the spacing and emphasis so the run reads as a cluster of collected objects. This is a showcase pad. Use the coin category. Aim for 260–2000 ms, with RMS 1800–6000 PCM units. Mix at least 4 distinct audible voices. Place voices in at least 3 onset groups separated by 8 ms or more. Make the longest qualifying envelope at least 195% of the shortest. Keep distance at least 10/100 from each accepted sound, or its slot minimum if higher. Leave 20–100 ms of exact silence after the last nonzero sample. See docs/QUALITY.md and docs/FORMAT.md. Run node tools/desk-check/local.mjs sounds/x033.json. Submit the sound file alone in a pull request titled x033.",
+  "acceptance": "For this showcase pad add one file at sounds/x033.json, at most 4096 bytes. Use the coin category. Aim for 260–2000 ms, with RMS 1800–6000 PCM units. Mix at least 4 distinct audible voices. Place voices in at least 3 onset groups separated by 8 ms or more. Make the longest qualifying envelope at least 195% of the shortest. Keep distance at least 10/100 from each accepted sound, or its slot minimum if higher. Leave 20–100 ms of exact silence after the last nonzero sample. All format, signal and copy checks apply. node tools/desk-check/local.mjs sounds/x033.json must print ACCEPTED.",
+  "points": 6,
   "slot_path": "sounds/x033.json",
   "check_kind": "auto",
   "depends_on": [],
@@ -12,6 +12,30 @@
     "min_ms": 260,
     "max_ms": 2000,
     "min_rms": 1800,
-    "max_rms": 6000
+    "max_rms": 6000,
+    "quality": {
+      "min_voices": 4,
+      "min_onsets": 3,
+      "min_length_ratio": 195,
+      "min_distance": 10
+    }
+  },
+  "detail": {
+    "summary": "Scatter bright pitches up a staircase and let the last one ring across the earlier decays. Vary the spacing and emphasis so the run reads as a cluster of collected objects.",
+    "tier": "showcase",
+    "effort": {
+      "minutes": 30,
+      "model": "heavy",
+      "why": "Compose a sequence in several registers and iterate on individual attacks, decay lengths and the overall level."
+    },
+    "preview": "thumbs/slot-x033.svg",
+    "needs": [
+      "Use the coin category. Aim for 260–2000 ms, with RMS 1800–6000 PCM units.",
+      "Mix at least 4 distinct audible voices.",
+      "Place voices in at least 3 onset groups separated by 8 ms or more.",
+      "Make the longest qualifying envelope at least 195% of the shortest.",
+      "Keep distance at least 10/100 from each accepted sound, or its slot minimum if higher.",
+      "Leave 20–100 ms of exact silence after the last nonzero sample."
+    ]
   }
 }

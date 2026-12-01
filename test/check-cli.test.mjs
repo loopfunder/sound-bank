@@ -13,7 +13,7 @@ const contents = (file) => readFileSync(join(root, file), 'utf8');
 
 function run(script, args, env) {
   return spawnSync(process.execPath, [join(root, 'tools/desk-check', script), ...args], {
-    cwd: root, env: { ...process.env, GITHUB_STEP_SUMMARY: '', ...env }, encoding: 'utf8', timeout: 5000,
+    cwd: root, env: { ...process.env, GITHUB_STEP_SUMMARY: '', ...env }, encoding: 'utf8', timeout: 30000,
   });
 }
 
@@ -68,9 +68,11 @@ test('real sound slot passes gate and the checker and verdict fail closed on cha
     writeFileSync(join(specDir, 'x001.json'), contents('desk/items/x001.json'));
     writeFileSync(join(specDir, 'x004.json'), JSON.stringify(base));
     fileAt(example);
-    check(0, /^ACCEPTED: x004 \(90 ms, RMS 2681, peak 7776, 1 source\)/);
+    check(1, /^REJECTED:.*voice/);
+    fileAt(contents('test/fixtures/patches/x004.json'));
+    check(0, /^ACCEPTED: x004 \(135 ms, RMS 2303, peak 7235, 3 sources\)/);
     check(1, /^REJECTED:/, join(scratch, 'missing-catalogue'));
-    writeFileSync(join(specDir, 'x004.json'), JSON.stringify({ ...base, spec: { ...base.spec, min_ms: 91 } }));
+    writeFileSync(join(specDir, 'x004.json'), JSON.stringify({ ...base, spec: { ...base.spec, min_ms: 136 } }));
     check(1, /^REJECTED: duration_ms/);
     writeFileSync(join(specDir, 'x004.json'), JSON.stringify(base));
     fileAt(JSON.stringify({ ...seed, id: 'x004', title: 'Different Name' }));

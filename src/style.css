@@ -123,3 +123,22 @@ canvas { display:block; width:100%; height:auto; }
   .join { padding:18px; margin:24px 0; }
 }
 @media(prefers-reduced-motion:reduce) { .is-playing .trace::after { animation:none; opacity:0; } }
+.thumbnail { display:block; width:100%; height:auto; border-radius:4px; }
+.patch-score { grid-column:1/-1; border-top:1px solid #536a56; padding-top:14px; }
+.patch-score h3 { font-size:23px; }
+.patch-score p { max-width:80ch; margin:4px 0; color:#cbd8c7; }
+.patch-score summary, .brief summary { cursor:pointer; font-weight:600; padding-block:10px; }
+#layer-list { padding-left:1.5em; }
+#layer-list li { padding:5px 0; }
+#layer-list span { display:block; font:12px/1.7 var(--mono); color:#cbd8c7; }
+.brief { padding:16px; display:flex; flex-direction:column; align-items:flex-start; gap:10px; }
+.brief .patch-tag { margin:5px 0 0; }
+.brief p { font-size:14px; }
+.brief .patch-tag, .brief .effort, #brief-count, .tier-filter { font:12px/1.5 var(--mono); }
+.brief .effort { color:var(--sub); }
+.brief details { width:100%; font-size:14px; border-block:1px solid var(--rule); margin-top:auto; }
+.brief details ul { padding-left:18px; }
+.brief details p { color:var(--sub); margin:8px 0; }
+.brief > a { display:inline-flex; min-height:44px; align-items:center; font-weight:600; font-size:14px; }
+.tier-filter select { display:inline-block; color:var(--ink); background:var(--card); padding:8px; border:1px solid var(--rule); border-radius:5px; font:inherit; min-height:44px; }
+#brief-count { color:var(--sub); margin-bottom:10px; }

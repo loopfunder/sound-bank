@@ -25,11 +25,8 @@ const project = {
 
 const ROOT = new URL('../../../', import.meta.url);
 const BASE_SOUND = JSON.parse(readFileSync(new URL('sounds/x001.json', ROOT), 'utf8'));
-const GOOD_SOUND = { ...BASE_SOUND, id: 'x002', title: 'Test sound', sources: [
-  { wave: 'triangle', gain: 8500, start_hz: 640, end_hz: 320, delay_ms: 0, attack_ms: 2, hold_ms: 9, release_ms: 54 },
-], duration_ms: 90 };
-
-const spec = { kind: 'click', min_ms: 40, max_ms: 260, min_rms: 900, max_rms: 7600 };
+const GOOD_SOUND = { ...JSON.parse(readFileSync(new URL('test/fixtures/patches/x004.json', ROOT))), id: 'x002' };
+const { spec } = JSON.parse(readFileSync(new URL('desk/items/x004.json', ROOT)));
 const item = (id) => ({ item_id: id, slot_path: `sounds/${id}.json`, spec });
 
 function makeRepo(prChange, proj = project) {
@@ -274,7 +271,7 @@ test('real git: an ordinary added sound passes end to end (gate, sound check, fi
       assert.equal(JSON.parse(readFileSync(join(ctx.scratch, 'gate.json'), 'utf8')).kind, 'add');
       const rest = runRest(ctx, r.status);
       assert.equal(rest.sound.status, 0, rest.sound.stdout + rest.sound.stderr);
-      assert.match(rest.sound.stdout, /^ACCEPTED: x002 \(90 ms, RMS 2681, peak 7776, 1 source\)$/m);
+      assert.match(rest.sound.stdout, /^ACCEPTED: x002 \(135 ms, RMS 2303, peak 7235, 3 sources\)$/m);
       assert.equal(rest.final.status, 0, rest.final.stdout + rest.final.stderr);
       assert.match(rest.final.stdout, /^ACCEPTED: x002$/m);
       // and the title rule still applies

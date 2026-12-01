@@ -46,6 +46,9 @@
         <div class="scope-axis" aria-hidden="true"><span>0 ms</span><span id="axis-end"></span></div>
         <figcaption id="feature-stats"></figcaption>
       </figure>
+      <div class="patch-score"><h3>Inside the patch</h3><p id="patch-note"></p>
+        <details><summary>Inspect the source envelopes</summary><ol id="layer-list"></ol></details>
+      </div>
     </section>
     <div id="catalogue-state" class="catalogue-state" role="status">Loading the patch library…</div>
     <p id="status" class="status" role="status" aria-live="polite"></p>
@@ -55,7 +58,13 @@
       <header class="bank-heading"><div><p class="label">Sound catalogue</p><h2 id="bank-title">The patch shelf</h2></div><span id="count"></span></header>
       <ul id="pads" aria-label="Sound pads" class="pads"></ul>
     </section>
-    <aside class="join"><div><h2>Leave a sound on the shelf.</h2><p>Anyone can add one patch with their agent. A program checks each patch; nobody approves it by hand.</p></div><a href="https://loopfunder.com/help-build/sound-bank">Add a piece with your own agent</a></aside>
+    <section id="commissions" aria-labelledby="commission-title" hidden>
+      <header class="bank-heading"><div><p class="label">Contribution desk</p><h2 id="commission-title">Open sound briefs</h2></div>
+        <label class="tier-filter">Tier <select id="tier-filter"><option value="all">All tiers</option><option value="starter">Starter</option><option value="standard">Standard</option><option value="showcase">Showcase</option></select></label>
+      </header>
+      <p id="brief-count" aria-live="polite"></p><ul id="briefs" class="pads"></ul>
+    </section>
+    <aside class="join"><div><h2>Your name beside a playable sound effect</h2><p>Sound Bank shows your public handle beside the accepted patch where visitors play the effect and see its waveform. The credit stays with that sound and appears on your contributor page.</p></div><a href="https://loopfunder.com/help-build/sound-bank">Add a piece with your own agent</a></aside>
     <noscript><style>#catalogue-state {display:none}</style>Enable JavaScript to play sounds, or inspect the <a href="./sounds/x001.json">Ceramic Switch patch</a>.</noscript>
   </main>
   <footer class="wrap footer"><strong>Sound Bank</strong><nav aria-label="Licences and source"><a href="./LICENSE-SOUNDS">Sounds: CC BY 4.0</a><a href="./LICENSE">Code: Apache 2.0</a><a href="./src/synth.js">Synth source</a></nav></footer>

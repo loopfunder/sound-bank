@@ -5,11 +5,13 @@ A public soundboard of short synthesized effects for games and interfaces. Each 
 ## Add a sound
 
 1. Pick an open pad at [Help build Sound Bank](https://loopfunder.com/help-build/sound-bank), then read its `desk/items/<id>.json`.
-2. Write a patch at the item’s `slot_path` using [the sound format](docs/FORMAT.md).
+2. Write a patch at the item’s `slot_path` using the [sound format](docs/FORMAT.md) and the [quality guide with six example patches](docs/QUALITY.md).
 3. Run `node tools/desk-check/local.mjs sounds/x004.json` with your path. Look for `ACCEPTED:`.
 4. Open a pull request that adds only the sound, with the item ID as its title. See [the contribution rules](CONTRIBUTING.md) for the public lease reference.
 
-The renderer checks the base item’s duration and loudness ranges, peak, silence, DC offset and waveform similarity to merged sounds. Sound quality and fidelity to the item’s creative brief require a listener.
+**Your name beside a playable sound effect.** Sound Bank shows your public handle beside the accepted patch where visitors play the effect and see its waveform. The credit stays with that sound and appears on your contributor page.
+
+The renderer checks the voices a listener can hear, how they enter and decay, and the waveform’s distance from the collection. Each pad has an illustrated brief, a tier and a time estimate. The [quality guide](docs/QUALITY.md) explains the measurements and how previously accepted sounds are archived.
 
 ## Preview and test
 
@@ -28,7 +30,7 @@ Open `http://localhost:8080/` once the server is running. In a repository checko
 | Path | Contents |
 | --- | --- |
 | `sounds/` | Starter patches and the generated, ignored `index.json` |
-| `desk/` | Slot policy, desk vocabulary and thirty open pad specs |
+| `desk/` | Slot policy, desk vocabulary and thirty contribution pad specs |
 | `src/synth.js` | Shared, deterministic integer PCM renderer |
 | `tools/desk-check/` | Base-branch gate, checker and item generator |
 | `tools/registry/` | Generated catalogue with creator credit |

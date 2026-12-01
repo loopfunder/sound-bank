@@ -16,3 +16,10 @@ test('the static social card uses shipped art within the size budget', () => {
   assert.ok(statSync(new URL('../' + art[1], import.meta.url)).size <= 200_000);
   assert.match(page, /name="twitter:card" content="summary_large_image"/);
 });
+
+test('the founding pickup has a shelf title while the downloadable patch keeps its original name', () => {
+  const founding = { id: 'x002', title: 'Copper Token' };
+  assert.equal(player.displayTitle(founding), 'Copper Pickup');
+  assert.equal(founding.title, 'Copper Token');
+  assert.equal(player.displayTitle({ id: 'x002', title: 'New Bell' }), 'New Bell');
+});

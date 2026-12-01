@@ -1,0 +1,62 @@
+{
+  "x001": {
+    "sha256": "6a3dc885a1dd5947dd9cd85bc712084dcb2d27f579f64f745144f34a01edf21c",
+    "spec": {
+      "kind": "click",
+      "min_ms": 40,
+      "max_ms": 260,
+      "min_rms": 900,
+      "max_rms": 7600
+    }
+  },
+  "x002": {
+    "sha256": "0e39ce217e5d86e316931e3643cd7bca3605e3eb1485890f8a82b0d344fffd58",
+    "spec": {
+      "kind": "coin",
+      "min_ms": 120,
+      "max_ms": 650,
+      "min_rms": 1300,
+      "max_rms": 6900
+    }
+  },
+  "x003": {
+    "sha256": "c462faa96af7454ed95bac5bb6aedf196a1dadc9c48d807206a07703b6bd8af5",
+    "spec": {
+      "kind": "alarm",
+      "min_ms": 260,
+      "max_ms": 2000,
+      "min_rms": 1800,
+      "max_rms": 6000
+    }
+  },
+  "x004": {
+    "sha256": "821fa1fe945973738427d10166ff5a523838d3ff0a12db4b27d2d8cdf33325bb",
+    "spec": {
+      "kind": "click",
+      "min_ms": 40,
+      "max_ms": 260,
+      "min_rms": 900,
+      "max_rms": 7600
+    }
+  },
+  "x005": {
+    "sha256": "1c4444cf70d452690b4fc11ee025f18559bfb89958d043aa69d8202a0c4d09fe",
+    "spec": {
+      "kind": "click",
+      "min_ms": 40,
+      "max_ms": 260,
+      "min_rms": 900,
+      "max_rms": 7600
+    }
+  },
+  "x006": {
+    "sha256": "eb59eeca674f8ea10a474a6e15a53b3f39583fc23256ec3e06203e90813a894f",
+    "spec": {
+      "kind": "click",
+      "min_ms": 40,
+      "max_ms": 260,
+      "min_rms": 900,
+      "max_rms": 7600
+    }
+  }
+}

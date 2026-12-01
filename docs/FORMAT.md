@@ -1,10 +1,10 @@
 # Sound patch format
 
-One contribution adds one file at `sounds/<id>.json`. The desk assigns the pad and its ID. The three starter sounds occupy `x001` to `x003`. The first open pad is `x004`, and the last is `x033`.
+One contribution adds one file at `sounds/<id>.json`. The desk assigns the pad and its ID. The three starter sounds occupy `x001` to `x003`. The contribution pads run from `x004` through `x033`. The soundboard lists the ones still open.
 
 ## Complete example
 
-This clicks softly with a short falling triangle tone. It fits the `x004` item when the pad is open.
+This one-voice example illustrates the file format. Its falling triangle makes a soft click, but it falls two voices short of the starter floor. Read the [quality guide](QUALITY.md) for a complete passing patch at each tier.
 
 ```json
 {
@@ -61,7 +61,7 @@ The one fixed filter averages the sum at each sample as `(previous + 2 × curren
 2. There must be a nonzero sample, and every filtered sample must be in `[-32767, 32767]`. The check sees over-range samples before any conversion or playback attenuation.
 3. The first nonzero sample can arrive after at most 40 ms of leading zeroes. The span from the first through the last nonzero sample is at least 20 ms. The last nonzero sample must be followed by 20–100 ms of exact zeroes. Leave room for the filter.
 4. The absolute arithmetic mean can be at most 768 PCM units (DC offset). RMS is the square root of the mean of squared samples over the full declared duration, including silence. The check compares the exact squared values against the item bounds and rounds RMS down only for display.
-5. The waveform must differ from every merged sound by the fingerprint rule below.
+5. The waveform must differ from every merged sound by the fingerprint rule below. Current additions must also pass the item’s voice, timing, envelope and distance limits in the [quality guide](QUALITY.md).
 6. The work budget is 640,000 sample iterations per sound, with `duration_ms × 16 × (source count + 12)` reserved before rendering. The catalogue has at most 33 slots, and a budget failure rejects as “too large to verify.”
 
 ### Copies and symmetries

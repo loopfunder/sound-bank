@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 96" width="240" height="96" role="img"><title>Panel warning • suggested amplitude over time</title>
+<rect width="240" height="96" rx="5" fill="#172e27"/>
+<path d="M8 22H232 M8 46H232 M8 70H232 M8 15V73 M64 15V73 M120 15V73 M176 15V73 M232 15V73" fill="none" stroke="#395548" stroke-width="1"/>
+<g stroke="#fda493"><polygon points="8.0,46.0 26.7,12.4 45.3,22.0 64.0,29.2 82.7,38.8 101.3,46.0 120.0,46.0 138.7,46.0 157.3,29.2 176.0,24.4 194.7,34.0 213.3,41.2 232.0,46.0 232.0,46.0 213.3,50.8 194.7,58.0 176.0,67.6 157.3,62.8 138.7,46.0 120.0,46.0 101.3,46.0 82.7,53.2 64.0,62.8 45.3,70.0 26.7,79.6 8.0,46.0" stroke-width="1.8" stroke-dasharray="4 2" fill="#fda493" fill-opacity=".17"/></g>
+<g fill="#edf1dc" font-family="monospace" font-size="13"><text x="9" y="89">x018 / alarm</text><text x="231" y="89" text-anchor="end">standard</text></g></svg>

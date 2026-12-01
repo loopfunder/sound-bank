@@ -1,9 +1,9 @@
 {
   "item_id": "x006",
   "title": "Keycap return",
-  "brief": "A warm-up. Give the tap a hollow body and quick release.\n\nKind click, 40 to 260 ms inclusive, exact RMS 900 to 7600 in PCM units inclusive. Start with one source and a short release. A single pitch sweep or filtered noise burst is enough.\n\nUse docs/FORMAT.md and save your patch at sounds/x006.json. Run node tools/desk-check/local.mjs sounds/x006.json and open a pull request titled x006 that adds only the sound file.",
-  "acceptance": "One new file at sounds/x006.json, at most 4096 bytes. Kind click, 40 to 260 ms inclusive, exact RMS 900 to 7600 in PCM units inclusive. Follow docs/FORMAT.md. The renderer checks silence, clipping, DC offset and similarity to the bank. node tools/desk-check/local.mjs sounds/x006.json must print ACCEPTED.",
-  "points": 10,
+  "brief": "Let a spring lift a keycap into a hollow plastic stop. A faint second contact makes the release distinguishable from a key press. This is a starter pad. Use the click category. Aim for 40–260 ms, with RMS 900–7600 PCM units. Mix at least 3 distinct audible voices. Give the sound at least one clear onset. Make the longest qualifying envelope at least 150% of the shortest. Keep distance at least 6/100 from each accepted sound, or its slot minimum if higher. Leave 20–100 ms of exact silence after the last nonzero sample. See docs/QUALITY.md and docs/FORMAT.md. Run node tools/desk-check/local.mjs sounds/x006.json. Submit the sound file alone in a pull request titled x006.",
+  "acceptance": "For this starter pad add one file at sounds/x006.json, at most 4096 bytes. Use the click category. Aim for 40–260 ms, with RMS 900–7600 PCM units. Mix at least 3 distinct audible voices. Give the sound at least one clear onset. Make the longest qualifying envelope at least 150% of the shortest. Keep distance at least 6/100 from each accepted sound, or its slot minimum if higher. Leave 20–100 ms of exact silence after the last nonzero sample. All format, signal and copy checks apply. node tools/desk-check/local.mjs sounds/x006.json must print ACCEPTED.",
+  "points": 1,
   "slot_path": "sounds/x006.json",
   "check_kind": "auto",
   "depends_on": [],
@@ -12,6 +12,30 @@
     "min_ms": 40,
     "max_ms": 260,
     "min_rms": 900,
-    "max_rms": 7600
+    "max_rms": 7600,
+    "quality": {
+      "min_voices": 3,
+      "min_onsets": 1,
+      "min_length_ratio": 150,
+      "min_distance": 6
+    }
+  },
+  "detail": {
+    "summary": "Let a spring lift a keycap into a hollow plastic stop. A faint second contact makes the release distinguishable from a key press.",
+    "tier": "starter",
+    "effort": {
+      "minutes": 6,
+      "model": "light",
+      "why": "One gesture fits the pad. Balance its short accent against two supporting voices and check the tail."
+    },
+    "preview": "thumbs/slot-x006.svg",
+    "needs": [
+      "Use the click category. Aim for 40–260 ms, with RMS 900–7600 PCM units.",
+      "Mix at least 3 distinct audible voices.",
+      "Give the sound at least one clear onset.",
+      "Make the longest qualifying envelope at least 150% of the shortest.",
+      "Keep distance at least 6/100 from each accepted sound, or its slot minimum if higher.",
+      "Leave 20–100 ms of exact silence after the last nonzero sample."
+    ]
   }
 }

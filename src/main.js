@@ -1,5 +1,10 @@
 import { PEAK_LIMIT, SAMPLE_RATE, inRange, measure, render, statsFor, validatePatch } from './synth.js';
 
+export function displayTitle(patch) {
+  if (patch.id === 'x002' && patch.title === 'Copper Token') return 'Copper Pickup';
+  return patch.title;
+}
+
 function validRecord(entry) {
   if (!entry || validatePatch(entry.patch) || typeof entry.author !== 'string' || !entry.author.trim()
       || entry.author.length > 60 || !entry.stats) return false;
@@ -22,7 +27,7 @@ export async function loadBank(fetcher = fetch) {
         || new Set(index.sounds.map(({ patch }) => patch.id)).size !== index.sounds.length) {
       throw new Error('Bank catalogue has invalid entries');
     }
-    return { sounds: index.sounds, fallback: false };
+    return { sounds: index.sounds, fallback: false, ...(Array.isArray(index.openItems) && { openItems: index.openItems }) };
   } catch {
     const sounds = await Promise.all(['x001', 'x002', 'x003'].map(async (id) => {
       try {
@@ -116,7 +121,7 @@ export function connectSoundLinks(win, cards, select, heading) {
   const first = cards.keys().next().value;
   function followHash() {
     const id = win.location.hash.slice(1);
-    if (id !== 'bank') select(cards.has(id) ? id : first);
+    if (!id || cards.has(id)) select(id || first);
   }
 
   for (const [id, { link }] of cards) {
@@ -133,12 +138,80 @@ export function connectSoundLinks(win, cards, select, heading) {
   select(cards.has(initial) ? initial : first);
 }
 
-async function mount() {
+function element(tag, text, className) {
+  const node = document.createElement(tag);
+  if (text !== undefined) node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+
+function thumbnail(path, alt) {
+  const image = element('img', undefined, 'thumbnail');
+  image.src = './' + path;
+  image.alt = alt;
+  image.loading = 'lazy';
+  image.width = 240;
+  image.height = 96;
+  return image;
+}
+
+export function showBriefs(items, byId) {
+  if (!items) return;
+  const list = byId('briefs');
+  const select = byId('tier-filter');
+  function filter() {
+    list.replaceChildren();
+    const matching = items.filter(item => select.value === 'all' || item.detail.tier === select.value);
+    byId('brief-count').textContent = matching.length ? `${matching.length} open ${matching.length === 1 ? 'pad' : 'pads'}` : 'No open pads in this selection.';
+    for (const item of matching) {
+      const { detail } = item;
+      const li = element('li', undefined, 'pad brief');
+      const heading = element('h3', item.title);
+      const figure = thumbnail(detail.preview, `Suggested level over time for ${item.title}`);
+      const label = element('p', `${item.item_id} / ${item.spec.kind} · ${detail.tier}`, 'patch-tag');
+      const effort = element('p', `${detail.effort.minutes} min · ${detail.effort.model} compute`, 'effort');
+      const details = element('details');
+      const needs = element('ul');
+      for (const line of detail.needs) needs.append(element('li', line));
+      details.append(element('summary', 'Patch requirements'), needs, element('p', detail.effort.why));
+      const add = element('a', 'Add this piece with your own agent');
+      add.href = 'https://loopfunder.com/help-build/sound-bank';
+      li.append(figure, label, heading, element('p', detail.summary), effort, details, add);
+      list.append(li);
+    }
+  }
+  select.addEventListener('change', filter);
+  filter();
+  byId('commissions').hidden = false;
+}
+
+export function showLayers(patch, byId) {
+  const ordered = [...patch.sources].sort((a,b) => a.delay_ms - b.delay_ms);
+  const end = source => source.delay_ms + source.attack_ms + source.hold_ms + source.release_ms;
+  const tail = ordered.reduce((last, source) => end(source) > end(last) ? source : last);
+  const describe = source => source.wave === 'noise' ? 'unpitched noise' : `${source.wave} tone at ${source.start_hz} Hz`;
+  const pitched = tail.wave === 'noise' ? 'with unpitched noise' : `on a ${tail.end_hz} Hz ${tail.wave} tone`;
+  byId('patch-note').textContent = `The first attack is ${describe(ordered[0])} at ${ordered[0].delay_ms} ms. The last envelope closes at ${end(tail)} ms ${pitched}.`;
+  const list = byId('layer-list');
+  list.replaceChildren();
+  for (const source of ordered) {
+    const item = element('li');
+    const pitch = source.wave === 'noise' ? 'broadband' : `${source.start_hz} → ${source.end_hz} Hz`;
+    item.append(element('strong', `${source.delay_ms}–${end(source)} ms · ${source.wave}`),
+      element('span', `${pitch} · gain ${source.gain} · attack ${source.attack_ms} / hold ${source.hold_ms} / release ${source.release_ms} ms`));
+    list.append(item);
+  }
+}
+
+export async function mount() {
   const byId = (id) => document.getElementById(id);
   const feature = byId('feature');
   const status = byId('status');
   const featurePlay = byId('feature-play');
-  const { sounds, fallback } = await loadBank();
+  const { sounds, fallback, openItems } = await loadBank();
+  showBriefs(openItems, byId);
+  const featured = sounds.find(entry => entry.detail?.tier === 'showcase');
+  if (featured) sounds.unshift(...sounds.splice(sounds.indexOf(featured), 1));
   const bank = new Map(sounds.map((entry) => [entry.patch.id, { ...entry, samples: render(entry.patch) }]));
   const cards = new Map();
   const playback = createPlayback();
@@ -161,7 +234,7 @@ async function mount() {
     try {
       await navigator.clipboard.writeText(address);
       manual.hidden = true;
-      status.textContent = `Link copied for ${bank.get(id).patch.title}.`;
+      status.textContent = `Link copied for ${displayTitle(bank.get(id).patch)}.`;
       const note = byId('copy-note');
       note.textContent = status.textContent;
       clearTimeout(feedbackTimer);
@@ -181,13 +254,13 @@ async function mount() {
       const active = id === playing;
       card.button.classList.toggle('is-playing', active);
       card.button.querySelector('span').textContent = active ? '■' : '▶';
-      card.button.setAttribute('aria-label', `${active ? 'Stop' : 'Play'} ${bank.get(id).patch.title}`);
+      card.button.setAttribute('aria-label', `${active ? 'Stop' : 'Play'} ${displayTitle(bank.get(id).patch)}`);
     }
     const active = selected === playing;
     feature.classList.toggle('is-playing', active);
     featurePlay.firstElementChild.textContent = active ? '■' : '▶';
     featurePlay.lastElementChild.textContent = active ? 'Stop sound' : 'Play sound';
-    featurePlay.setAttribute('aria-label', `${active ? 'Stop' : 'Play'} ${bank.get(selected).patch.title}`);
+    featurePlay.setAttribute('aria-label', `${active ? 'Stop' : 'Play'} ${displayTitle(bank.get(selected).patch)}`);
   }
 
   function select(id) {
@@ -196,7 +269,7 @@ async function mount() {
     selected = id;
     feature.style.setProperty('--duration', `${stats.duration_ms}ms`);
     byId('feature-kind').textContent = `${id} / ${patch.kind}`;
-    byId('feature-title').textContent = patch.title;
+    byId('feature-title').textContent = displayTitle(patch);
     byId('feature-credit').textContent = `By ${author}`;
     byId('axis-end').textContent = `${stats.duration_ms} ms`;
     byId('feature-stats').replaceChildren();
@@ -207,6 +280,7 @@ async function mount() {
       field.append(label, number);
       byId('feature-stats').append(field);
     }
+    showLayers(patch, byId);
     byId('patch-link').href = `./sounds/${id}.json`;
     draw(byId('feature-wave'), samples, '#ffc975', true);
     for (const [cardId, card] of cards) {
@@ -221,18 +295,18 @@ async function mount() {
     if (playing === id) {
       playback.stop();
       playing = undefined;
-      status.textContent = `Stopped ${patch.title}.`;
+      status.textContent = `Stopped ${displayTitle(patch)}.`;
       updatePlaying();
       return;
     }
     playing = id;
     const playbackRequest = ++request;
-    status.textContent = `Playing ${patch.title}.`;
+    status.textContent = `Playing ${displayTitle(patch)}.`;
     updatePlaying();
     try {
       await playback.play(samples, () => {
         playing = undefined;
-        status.textContent = `Finished ${patch.title}.`;
+        status.textContent = `Finished ${displayTitle(patch)}.`;
         updatePlaying();
       });
     } catch {
@@ -244,7 +318,7 @@ async function mount() {
   }
 
   let request = 0;
-  for (const [id, { patch, author, samples, stats }] of bank) {
+  for (const [id, { patch, author, stats }] of bank) {
     const pad = document.createElement('li');
     pad.className = 'pad';
     const tag = document.createElement('p');
@@ -255,7 +329,7 @@ async function mount() {
     const heading = document.createElement('h3');
     const link = document.createElement('a');
     link.href = `#${id}`;
-    link.textContent = patch.title;
+    link.textContent = displayTitle(patch);
     heading.append(link);
     const button = document.createElement('button');
     button.type = 'button';
@@ -272,11 +346,7 @@ async function mount() {
     const credit = document.createElement('p');
     credit.className = 'credit';
     credit.textContent = `By ${author}`;
-    const canvas = document.createElement('canvas');
-    canvas.width = 640;
-    canvas.height = 86;
-    canvas.setAttribute('aria-hidden', 'true');
-    draw(canvas, samples, '#a9c5a6');
+    const preview = thumbnail(`thumbs/${id}.svg`, `Rendered waveform of ${displayTitle(patch)}`);
     const details = document.createElement('p');
     details.className = 'pad-stats';
     details.textContent = `${stats.duration_ms} ms · ${stats.sources} ${stats.sources === 1 ? 'source' : 'sources'} · RMS ${stats.rms.toLocaleString('en-US')}`;
@@ -284,9 +354,9 @@ async function mount() {
     copy.type = 'button';
     copy.className = 'card-copy';
     copy.textContent = 'Copy link';
-    copy.setAttribute('aria-label', `Copy link to ${patch.title}`);
+    copy.setAttribute('aria-label', `Copy link to ${displayTitle(patch)}`);
     copy.addEventListener('click', () => void share(id));
-    pad.append(tag, top, credit, canvas, details, copy);
+    pad.append(tag, top, credit, preview, details, copy);
     byId('pads').append(pad);
     cards.set(id, { link, button });
   }

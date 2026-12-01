@@ -8,7 +8,7 @@ import { validateSpec } from '../sound.mjs';
 const root = new URL('../../../', import.meta.url);
 const read = (name) => JSON.parse(readFileSync(new URL(name, root), 'utf8'));
 
-test('all item files match generation and define ten open pads in each tier', () => {
+test('all item files match generation and define ten contribution pads in each tier', () => {
   const project = loadProject(new URL('desk/project.json', root));
   const items = buildAllItems();
   assert.equal(items.length, 33);
@@ -27,8 +27,24 @@ test('all item files match generation and define ten open pads in each tier', ()
     assert.ok(item.brief.includes(item.slot_path) && item.acceptance.includes('ACCEPTED'));
     assert.deepEqual(item.depends_on, []);
     assert.equal(item.check_kind, 'auto');
-    if (i >= 3) assert.equal(item.points, 10 + 10 * Math.floor((i - 3) / 10));
+    const tierIndex = i < 3 ? i : Math.floor((i - 3) / 10);
+    const { detail } = item;
+    assert.deepEqual(Object.keys(detail).sort(), ['effort', 'needs', 'preview', 'summary', 'tier']);
+    assert.deepEqual(Object.keys(detail.effort).sort(), ['minutes', 'model', 'why']);
+    assert.equal(detail.tier, ['starter', 'standard', 'showcase'][tierIndex]);
+    assert.equal(item.points, [1, 3, 6][tierIndex]);
+    assert.equal(detail.effort.model, ['light', 'standard', 'heavy'][tierIndex]);
+    assert.ok(Number.isInteger(detail.effort.minutes) && detail.effort.minutes >= 1 && detail.effort.minutes <= 600);
+    assert.ok(detail.effort.why.length > 0 && detail.effort.why.length <= 200 && !detail.effort.why.includes('\n'));
+    assert.ok(detail.summary.length >= 20 && detail.summary.length <= 600);
+    assert.ok(item.brief.includes(detail.summary));
+    assert.equal(detail.preview, `thumbs/${i < 3 ? '' : 'slot-'}${id}.svg`);
+    assert.ok(detail.needs.length >= 1 && detail.needs.length <= 8);
+    assert.ok(detail.needs.every(line => line.length > 0 && line.length <= 120 && !line.includes('\n')));
+    assert.ok(item.acceptance.includes(detail.tier));
+    assert.ok(item.spec.quality.min_distance > 0, 'distance must apply even to starter pads');
   }
+  assert.equal(new Set(items.map(item => item.detail.summary)).size, 33);
   for (const path of ['sounds/x000.json', 'sounds/x034.json', 'sounds/index.json', 'sounds/X001.json', 'sounds/x004.json\n']) {
     assert.equal(matchSlot(project, path), null);
   }

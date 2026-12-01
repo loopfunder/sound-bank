@@ -1,0 +1,49 @@
+{
+  "id": "x014",
+  "title": "Twin Lanterns",
+  "kind": "coin",
+  "duration_ms": 180,
+  "filter": 1,
+  "sources": [
+    {
+      "wave": "saw",
+      "gain": 7200,
+      "start_hz": 420,
+      "end_hz": 1100,
+      "delay_ms": 0,
+      "attack_ms": 4,
+      "hold_ms": 11,
+      "release_ms": 47
+    },
+    {
+      "wave": "triangle",
+      "gain": 11200,
+      "start_hz": 880,
+      "end_hz": 980,
+      "delay_ms": 0,
+      "attack_ms": 4,
+      "hold_ms": 32,
+      "release_ms": 97
+    },
+    {
+      "wave": "triangle",
+      "gain": 11500,
+      "start_hz": 1320,
+      "end_hz": 1560,
+      "delay_ms": 0,
+      "attack_ms": 10,
+      "hold_ms": 20,
+      "release_ms": 125
+    },
+    {
+      "wave": "triangle",
+      "gain": 4000,
+      "start_hz": 2180,
+      "end_hz": 2370,
+      "delay_ms": 0,
+      "attack_ms": 14,
+      "hold_ms": 7,
+      "release_ms": 110
+    }
+  ]
+}

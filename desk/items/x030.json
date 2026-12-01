@@ -1,9 +1,9 @@
 {
   "item_id": "x030",
   "title": "Metal debris",
-  "brief": "An advanced pad. Place several short strikes at uneven times.\n\nKind impact, 260 to 2000 ms inclusive, exact RMS 1800 to 6000 in PCM units inclusive. Give the effect a distinct beginning, middle and ending. Listen to how separate layers hand the sound off to one another.\n\nUse docs/FORMAT.md and save your patch at sounds/x030.json. Run node tools/desk-check/local.mjs sounds/x030.json and open a pull request titled x030 that adds only the sound file.",
-  "acceptance": "One new file at sounds/x030.json, at most 4096 bytes. Kind impact, 260 to 2000 ms inclusive, exact RMS 1800 to 6000 in PCM units inclusive. Follow docs/FORMAT.md. The renderer checks silence, clipping, DC offset and similarity to the bank. node tools/desk-check/local.mjs sounds/x030.json must print ACCEPTED.",
-  "points": 30,
+  "brief": "Scatter short metallic strikes at uneven intervals and pitches. Let a last isolated rattle land after the cluster so a listener can follow the debris settling. This is a showcase pad. Use the impact category. Aim for 260–2000 ms, with RMS 1800–6000 PCM units. Mix at least 4 distinct audible voices. Place voices in at least 3 onset groups separated by 8 ms or more. Make the longest qualifying envelope at least 195% of the shortest. Keep distance at least 10/100 from each accepted sound, or its slot minimum if higher. Leave 20–100 ms of exact silence after the last nonzero sample. See docs/QUALITY.md and docs/FORMAT.md. Run node tools/desk-check/local.mjs sounds/x030.json. Submit the sound file alone in a pull request titled x030.",
+  "acceptance": "For this showcase pad add one file at sounds/x030.json, at most 4096 bytes. Use the impact category. Aim for 260–2000 ms, with RMS 1800–6000 PCM units. Mix at least 4 distinct audible voices. Place voices in at least 3 onset groups separated by 8 ms or more. Make the longest qualifying envelope at least 195% of the shortest. Keep distance at least 10/100 from each accepted sound, or its slot minimum if higher. Leave 20–100 ms of exact silence after the last nonzero sample. All format, signal and copy checks apply. node tools/desk-check/local.mjs sounds/x030.json must print ACCEPTED.",
+  "points": 6,
   "slot_path": "sounds/x030.json",
   "check_kind": "auto",
   "depends_on": [],
@@ -12,6 +12,30 @@
     "min_ms": 260,
     "max_ms": 2000,
     "min_rms": 1800,
-    "max_rms": 6000
+    "max_rms": 6000,
+    "quality": {
+      "min_voices": 4,
+      "min_onsets": 3,
+      "min_length_ratio": 195,
+      "min_distance": 10
+    }
+  },
+  "detail": {
+    "summary": "Scatter short metallic strikes at uneven intervals and pitches. Let a last isolated rattle land after the cluster so a listener can follow the debris settling.",
+    "tier": "showcase",
+    "effort": {
+      "minutes": 30,
+      "model": "heavy",
+      "why": "Compose a sequence in several registers and iterate on individual attacks, decay lengths and the overall level."
+    },
+    "preview": "thumbs/slot-x030.svg",
+    "needs": [
+      "Use the impact category. Aim for 260–2000 ms, with RMS 1800–6000 PCM units.",
+      "Mix at least 4 distinct audible voices.",
+      "Place voices in at least 3 onset groups separated by 8 ms or more.",
+      "Make the longest qualifying envelope at least 195% of the shortest.",
+      "Keep distance at least 10/100 from each accepted sound, or its slot minimum if higher.",
+      "Leave 20–100 ms of exact silence after the last nonzero sample."
+    ]
   }
 }

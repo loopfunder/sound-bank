@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 96" width="240" height="96" role="img"><title>Loose drum • suggested amplitude over time</title>
+<rect width="240" height="96" rx="5" fill="#172e27"/>
+<path d="M8 22H232 M8 46H232 M8 70H232 M8 15V73 M64 15V73 M120 15V73 M176 15V73 M232 15V73" fill="none" stroke="#395548" stroke-width="1"/>
+<g stroke="#dac095"><polygon points="8.0,46.0 21.2,10.0 34.4,17.2 47.5,19.6 60.7,19.6 73.9,24.4 87.1,26.8 100.2,24.4 113.4,29.2 126.6,26.8 139.8,31.6 152.9,34.0 166.1,36.4 179.3,38.8 192.5,41.2 205.6,43.6 218.8,46.0 232.0,46.0 232.0,46.0 218.8,46.0 205.6,48.4 192.5,50.8 179.3,53.2 166.1,55.6 152.9,58.0 139.8,60.4 126.6,65.2 113.4,62.8 100.2,67.6 87.1,65.2 73.9,67.6 60.7,72.4 47.5,72.4 34.4,74.8 21.2,82.0 8.0,46.0" stroke-width="1.8" stroke-dasharray="4 2" fill="#dac095" fill-opacity=".17"/></g>
+<g fill="#edf1dc" font-family="monospace" font-size="13"><text x="9" y="89">x031 / impact</text><text x="231" y="89" text-anchor="end">showcase</text></g></svg>

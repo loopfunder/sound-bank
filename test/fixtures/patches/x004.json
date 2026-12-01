@@ -1,0 +1,12 @@
+{
+  "id": "x004",
+  "title": "Folding Clasp",
+  "kind": "click",
+  "duration_ms": 135,
+  "filter": 2,
+  "sources": [
+    {"wave":"saw","gain":7100,"start_hz":370,"end_hz":96,"delay_ms":1,"attack_ms":3,"hold_ms":5,"release_ms":66},
+    {"wave":"noise","gain":6000,"start_hz":0,"end_hz":0,"delay_ms":28,"attack_ms":1,"hold_ms":2,"release_ms":12},
+    {"wave":"triangle","gain":7600,"start_hz":900,"end_hz":275,"delay_ms":46,"attack_ms":2,"hold_ms":4,"release_ms":58}
+  ]
+}

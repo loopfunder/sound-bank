@@ -1,9 +1,9 @@
 {
   "item_id": "x009",
   "title": "Small hop",
-  "brief": "A warm-up. Make a light upward sweep.\n\nKind jump, 40 to 260 ms inclusive, exact RMS 900 to 7600 in PCM units inclusive. Start with one source and a short release. A single pitch sweep or filtered noise burst is enough.\n\nUse docs/FORMAT.md and save your patch at sounds/x009.json. Run node tools/desk-check/local.mjs sounds/x009.json and open a pull request titled x009 that adds only the sound file.",
-  "acceptance": "One new file at sounds/x009.json, at most 4096 bytes. Kind jump, 40 to 260 ms inclusive, exact RMS 900 to 7600 in PCM units inclusive. Follow docs/FORMAT.md. The renderer checks silence, clipping, DC offset and similarity to the bank. node tools/desk-check/local.mjs sounds/x009.json must print ACCEPTED.",
-  "points": 10,
+  "brief": "Sketch a low tuck and a light upward flick inside one short gesture. The little lift should suit a character clearing a curb. This is a starter pad. Use the jump category. Aim for 40–260 ms, with RMS 900–7600 PCM units. Mix at least 3 distinct audible voices. Give the sound at least one clear onset. Make the longest qualifying envelope at least 150% of the shortest. Keep distance at least 6/100 from each accepted sound, or its slot minimum if higher. Leave 20–100 ms of exact silence after the last nonzero sample. See docs/QUALITY.md and docs/FORMAT.md. Run node tools/desk-check/local.mjs sounds/x009.json. Submit the sound file alone in a pull request titled x009.",
+  "acceptance": "For this starter pad add one file at sounds/x009.json, at most 4096 bytes. Use the jump category. Aim for 40–260 ms, with RMS 900–7600 PCM units. Mix at least 3 distinct audible voices. Give the sound at least one clear onset. Make the longest qualifying envelope at least 150% of the shortest. Keep distance at least 6/100 from each accepted sound, or its slot minimum if higher. Leave 20–100 ms of exact silence after the last nonzero sample. All format, signal and copy checks apply. node tools/desk-check/local.mjs sounds/x009.json must print ACCEPTED.",
+  "points": 1,
   "slot_path": "sounds/x009.json",
   "check_kind": "auto",
   "depends_on": [],
@@ -12,6 +12,30 @@
     "min_ms": 40,
     "max_ms": 260,
     "min_rms": 900,
-    "max_rms": 7600
+    "max_rms": 7600,
+    "quality": {
+      "min_voices": 3,
+      "min_onsets": 1,
+      "min_length_ratio": 150,
+      "min_distance": 6
+    }
+  },
+  "detail": {
+    "summary": "Sketch a low tuck and a light upward flick inside one short gesture. The little lift should suit a character clearing a curb.",
+    "tier": "starter",
+    "effort": {
+      "minutes": 6,
+      "model": "light",
+      "why": "One gesture fits the pad. Balance its short accent against two supporting voices and check the tail."
+    },
+    "preview": "thumbs/slot-x009.svg",
+    "needs": [
+      "Use the jump category. Aim for 40–260 ms, with RMS 900–7600 PCM units.",
+      "Mix at least 3 distinct audible voices.",
+      "Give the sound at least one clear onset.",
+      "Make the longest qualifying envelope at least 150% of the shortest.",
+      "Keep distance at least 6/100 from each accepted sound, or its slot minimum if higher.",
+      "Leave 20–100 ms of exact silence after the last nonzero sample."
+    ]
   }
 }

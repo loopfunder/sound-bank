@@ -1,0 +1,59 @@
+{
+  "id": "x024",
+  "title": "Station Triplet",
+  "kind": "alarm",
+  "duration_ms": 880,
+  "filter": 3,
+  "sources": [
+    {
+      "wave": "square",
+      "gain": 8000,
+      "start_hz": 880,
+      "end_hz": 770,
+      "delay_ms": 0,
+      "attack_ms": 7,
+      "hold_ms": 21,
+      "release_ms": 68
+    },
+    {
+      "wave": "saw",
+      "gain": 4700,
+      "start_hz": 220,
+      "end_hz": 285,
+      "delay_ms": 0,
+      "attack_ms": 23,
+      "hold_ms": 41,
+      "release_ms": 73
+    },
+    {
+      "wave": "triangle",
+      "gain": 13900,
+      "start_hz": 910,
+      "end_hz": 1150,
+      "delay_ms": 189,
+      "attack_ms": 14,
+      "hold_ms": 45,
+      "release_ms": 102
+    },
+    {
+      "wave": "square",
+      "gain": 7200,
+      "start_hz": 530,
+      "end_hz": 320,
+      "delay_ms": 425,
+      "attack_ms": 20,
+      "hold_ms": 51,
+      "release_ms": 109
+    },
+    {
+      "wave": "triangle",
+      "gain": 6400,
+      "start_hz": 270,
+      "end_hz": 220,
+      "delay_ms": 482,
+      "attack_ms": 34,
+      "hold_ms": 46,
+      "release_ms": 258
+    }
+  ]
+}

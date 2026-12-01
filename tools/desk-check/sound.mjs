@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Same command line as the desk kit. Both the catalogue and item specs come
 // from fixed base checkout paths in the workflow.
+import { createHash } from 'node:crypto';
 import { statSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -21,11 +22,21 @@ function requireId(id) {
   if (typeof id !== 'string' || !ID.test(id)) throw new Error('item id must be x001 to x033');
 }
 
-export function validateSpec(spec) {
-  if (!exactFields(spec, SPEC_FIELDS) || !KINDS.includes(spec.kind)
+export function validateSpec(spec, { requireQuality = false } = {}) {
+  const hasQuality = Object.hasOwn(spec ?? {}, 'quality');
+  const fields = hasQuality ? [...SPEC_FIELDS, 'quality'] : SPEC_FIELDS;
+  if (!exactFields(spec, fields) || !KINDS.includes(spec.kind)
       || !inRange(spec.min_ms, 40, MAX_MS) || !inRange(spec.max_ms, spec.min_ms, MAX_MS)
       || !inRange(spec.min_rms, 1, PEAK_LIMIT) || !inRange(spec.max_rms, spec.min_rms, PEAK_LIMIT)) {
     return `invalid item spec; expected ${SPEC_FIELDS.join(', ')} with valid ordered bounds`;
+  }
+  if (hasQuality || requireQuality) {
+    const q = spec.quality;
+    if (!exactFields(q, ['min_voices', 'min_onsets', 'min_length_ratio', 'min_distance'])
+        || !inRange(q.min_voices, 1, 8) || !inRange(q.min_onsets, 1, 8)
+        || !inRange(q.min_length_ratio, 100, 100000) || !inRange(q.min_distance, 1, 100)) {
+      return 'invalid item spec quality; supply whole-number voice, onset, length ratio and distance limits';
+    }
   }
   return null;
 }
@@ -45,9 +56,26 @@ export function loadSpec(dir, id) {
     throw new Error(`cannot read base desk/items/${id}.json: ${error.code === 'ENOENT' ? 'missing item spec' : safeText(error.message)}`);
   }
   if (item?.item_id !== id || item.slot_path !== `sounds/${id}.json`) throw new Error('base item id and slot_path must match the slot');
-  const reason = validateSpec(item.spec);
+  const reason = validateSpec(item.spec, { requireQuality: true });
   if (reason) throw new Error(`base desk/items/${id}.json has an ${reason}`);
   return item.spec;
+}
+
+// Only the catalogue reader requests this lookup. The submission path always
+// takes the current slot limits, including when the desk reopens an archived pad.
+export function publicationSpec(text, id, spec, specsDir) {
+  let archive;
+  try {
+    archive = JSON.parse(readData(join(specsDir, '../legacy.json'), 16384));
+  } catch (error) {
+    if (error.code === 'ENOENT') return spec;
+    throw error;
+  }
+  const entry = archive[id];
+  if (!entry || entry.sha256 !== createHash('sha256').update(text).digest('hex')) return spec;
+  const error = validateSpec(entry.spec);
+  if (error) throw new Error('invalid archived sound bounds for ' + id);
+  return entry.spec;
 }
 
 export function parseSound(text, expectedId) {
@@ -126,6 +154,55 @@ export function looksSame(a, b) {
     && distance(a.envelope, b.envelope) <= 9 && distance(a.color, b.color) <= 12;
 }
 
+export function soundDistance(a, b) {
+  return 30 * Math.abs(a.length - b.length) / Math.max(a.length, b.length)
+    + 30 * distance(a.envelope, b.envelope) / 96
+    + 40 * distance(a.color, b.color) / 448;
+}
+
+// At most eight isolated renders of 32,000 frames. Solo energy is measured
+// after the same filter as the mix, so a filtered-away overtone earns no credit.
+export function layerStudy(patch) {
+  const solos = patch.sources.map(source => ({
+    source, energy: measure(render({ ...patch, sources: [source] })).energy,
+  }));
+  solos.sort((a, b) => b.energy - a.energy || a.source.delay_ms - b.source.delay_ms
+    || a.source.start_hz - b.source.start_hz || a.source.end_hz - b.source.end_hz
+    || a.source.attack_ms - b.source.attack_ms || a.source.hold_ms - b.source.hold_ms
+    || a.source.release_ms - b.source.release_ms);
+  const audible = [];
+  const nearPitch = (a, b) => 8 * Math.max(a, b) <= 9 * Math.min(a, b);
+  for (const { source, energy } of solos) {
+    if (!energy || energy < solos[0].energy / 100) continue;
+    const repeated = audible.some(other => source.wave === other.wave
+      && Math.abs(source.delay_ms - other.delay_ms) < 8
+      && nearPitch(source.start_hz, other.start_hz) && nearPitch(source.end_hz, other.end_hz));
+    if (!repeated) audible.push(source);
+  }
+  let lastOnset = -8;
+  let onsets = 0;
+  for (const source of audible.sort((a, b) => a.delay_ms - b.delay_ms)) {
+    if (source.delay_ms >= lastOnset + 8) {
+      lastOnset = source.delay_ms;
+      onsets++;
+    }
+  }
+  const lengths = audible.map(s => s.attack_ms + s.hold_ms + s.release_ms);
+  const lengthRatio = lengths.length ? Math.floor(100 * Math.max(...lengths) / Math.min(...lengths)) : 0;
+  return { voices: audible.length, onsets, lengthRatio };
+}
+
+function checkLayers(patch, limits) {
+  const study = layerStudy(patch);
+  for (const [label, count, floor] of [
+    ['distinct audible voice(s)', study.voices, limits.min_voices],
+    ['onset group(s)', study.onsets, limits.min_onsets],
+    ['percent longest/shortest voice length', study.lengthRatio, limits.min_length_ratio],
+  ]) {
+    if (count < floor) throw new Error(`${count} ${label}; this slot needs at least ${floor} (short by ${floor - count})`);
+  }
+}
+
 function inspect(patch, spec, workLimit = MAX_WORK) {
   if (patch.kind !== spec.kind) throw new Error(`this item requires kind ${spec.kind}`);
   if (!inRange(patch.duration_ms, spec.min_ms, spec.max_ms)) {
@@ -160,7 +237,12 @@ export function loadExistingKeys(dir, specs, { skipName } = {}) {
       throw new Error(`cannot read base sounds/${name}: ${safeText(error.message)}`);
     }
     try {
-      keys.push({ name, key: inspect(parseSound(text, id), loadSpec(specs, id)).key });
+      const patch = parseSound(text, id);
+      const current = loadSpec(specs, id);
+      const spec = publicationSpec(text, id, current, specs);
+      const { key } = inspect(patch, spec);
+      if (spec.quality) checkLayers(patch, spec.quality);
+      keys.push({ name, key, minDistance: current.quality.min_distance });
     } catch (error) {
       throw new Error(`invalid base sounds/${name}: ${safeText(error.message)}`);
     }
@@ -177,6 +259,16 @@ export function checkSound(text, { expectedId, spec, existing = [], workLimit = 
     const { key, stats } = inspect(patch, spec, workLimit);
     const copy = existing.find((entry) => looksSame(key, entry.key));
     if (copy) throw new Error(`sounds like a copy of sounds/${copy.name}; change the timing, pitch or texture substantially`);
+    if (spec.quality) {
+      checkLayers(patch, spec.quality);
+      for (const peer of existing) {
+        const score = soundDistance(key, peer.key);
+        const floor = Math.max(spec.quality.min_distance, peer.minDistance ?? 0);
+        if (score < floor) {
+          throw new Error(`sound distance ${(Math.floor(score * 100) / 100).toFixed(2)} from sounds/${peer.name}; this pair needs at least ${floor}. Change the rhythm, register or attack.`);
+        }
+      }
+    }
     return { ok: true, errors: [], patch, stats };
   } catch (error) {
     return { ok: false, errors: [safeText(error.message)], stats: null };
@@ -187,9 +279,10 @@ export function statsSummary(id, stats) {
   return `${id} (${stats.duration_ms} ms, RMS ${stats.rms}, peak ${stats.peak}, ${stats.sources} ${stats.sources === 1 ? 'source' : 'sources'})`;
 }
 
-export function runSound({ text, itemId, specs, existing, skipName }) {
+export function runSound({ text, itemId, specs, existing, skipName, publication = false }) {
   try {
-    const spec = loadSpec(specs, itemId);
+    const current = loadSpec(specs, itemId);
+    const spec = publication ? publicationSpec(text, itemId, current, specs) : current;
     const copies = loadExistingKeys(existing, specs, { skipName });
     const result = checkSound(text, { expectedId: itemId, spec, existing: copies });
     if (!result.ok) return { stage: 'sound', accepted: false, item_id: itemId, reason: result.errors[0] };

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 96" width="240" height="96" role="img"><title>Distant siren • suggested amplitude over time</title>
+<rect width="240" height="96" rx="5" fill="#172e27"/>
+<path d="M8 22H232 M8 46H232 M8 70H232 M8 15V73 M64 15V73 M120 15V73 M176 15V73 M232 15V73" fill="none" stroke="#395548" stroke-width="1"/>
+<g stroke="#fda493"><polygon points="8.0,46.0 22.9,41.2 37.9,36.4 52.8,31.6 67.7,26.8 82.7,22.0 97.6,17.2 112.5,12.4 127.5,10.0 142.4,10.0 157.3,14.8 172.3,22.0 187.2,26.8 202.1,31.6 217.1,36.4 232.0,46.0 232.0,46.0 217.1,55.6 202.1,60.4 187.2,65.2 172.3,70.0 157.3,77.2 142.4,82.0 127.5,82.0 112.5,79.6 97.6,74.8 82.7,70.0 67.7,65.2 52.8,60.4 37.9,55.6 22.9,50.8 8.0,46.0" stroke-width="1.8" stroke-dasharray="4 2" fill="#fda493" fill-opacity=".17"/></g>
+<g fill="#edf1dc" font-family="monospace" font-size="13"><text x="9" y="89">x026 / alarm</text><text x="231" y="89" text-anchor="end">showcase</text></g></svg>

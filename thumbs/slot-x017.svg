@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 96" width="240" height="96" role="img"><title>Double jump • suggested amplitude over time</title>
+<rect width="240" height="96" rx="5" fill="#172e27"/>
+<path d="M8 22H232 M8 46H232 M8 70H232 M8 15V73 M64 15V73 M120 15V73 M176 15V73 M232 15V73" fill="none" stroke="#395548" stroke-width="1"/>
+<g stroke="#a3daca"><polygon points="8.0,46.0 25.2,17.2 42.5,10.0 59.7,31.6 76.9,41.2 94.2,46.0 111.4,36.4 128.6,26.8 145.8,10.0 163.1,14.8 180.3,31.6 197.5,41.2 214.8,46.0 232.0,46.0 232.0,46.0 214.8,46.0 197.5,50.8 180.3,60.4 163.1,77.2 145.8,82.0 128.6,65.2 111.4,55.6 94.2,46.0 76.9,50.8 59.7,60.4 42.5,82.0 25.2,74.8 8.0,46.0" stroke-width="1.8" stroke-dasharray="4 2" fill="#a3daca" fill-opacity=".17"/></g>
+<g fill="#edf1dc" font-family="monospace" font-size="13"><text x="9" y="89">x017 / jump</text><text x="231" y="89" text-anchor="end">standard</text></g></svg>

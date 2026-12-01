@@ -1,0 +1,19 @@
+{
+  "id": "x007",
+  "title": "Porcelain Lift",
+  "kind": "coin",
+  "duration_ms": 132,
+  "filter": 2,
+  "sources": [
+    {
+      "wave": "triangle",
+      "gain": 5600,
+      "start_hz": 1070,
+      "end_hz": 1840,
+      "delay_ms": 12,
+      "attack_ms": 7,
+      "hold_ms": 9,
+      "release_ms": 80
+    }
+  ]
+}

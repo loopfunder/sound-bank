@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 96" width="240" height="96" role="img"><title>Rocket hop • suggested amplitude over time</title>
+<rect width="240" height="96" rx="5" fill="#172e27"/>
+<path d="M8 22H232 M8 46H232 M8 70H232 M8 15V73 M64 15V73 M120 15V73 M176 15V73 M232 15V73" fill="none" stroke="#395548" stroke-width="1"/>
+<g stroke="#a3daca"><polygon points="8.0,46.0 26.7,12.4 45.3,31.6 64.0,41.2 82.7,34.0 101.3,29.2 120.0,24.4 138.7,19.6 157.3,10.0 176.0,26.8 194.7,36.4 213.3,43.6 232.0,46.0 232.0,46.0 213.3,48.4 194.7,55.6 176.0,65.2 157.3,82.0 138.7,72.4 120.0,67.6 101.3,62.8 82.7,58.0 64.0,50.8 45.3,60.4 26.7,79.6 8.0,46.0" stroke-width="1.8" stroke-dasharray="4 2" fill="#a3daca" fill-opacity=".17"/></g>
+<g fill="#edf1dc" font-family="monospace" font-size="13"><text x="9" y="89">x016 / jump</text><text x="231" y="89" text-anchor="end">standard</text></g></svg>

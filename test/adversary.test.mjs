@@ -235,7 +235,7 @@ test('a real 40 ms patch can meet both 20 ms minima at the same time', () => {
   const pcm = referenceRender(patch);
   assert.equal(pcm.findIndex(Boolean), 0);
   assert.equal(pcm.findLastIndex(Boolean), 319);
-  const result = checkSound(JSON.stringify(patch), { expectedId: 'x004', spec: read('desk/items/x004.json').spec });
+  const result = checkSound(JSON.stringify(patch), { expectedId: 'x004', spec: limits });
   assert.equal(result.ok, true, result.errors.join(', '));
 });
 
@@ -255,13 +255,13 @@ test('all three seed fingerprints are invariant to polarity and allowed metadata
   }
 });
 
-test('honest renders at both duration endpoints of every open item', () => {
+test('signal checks accept both duration endpoints of every commission', () => {
   const existing = ['x001', 'x002', 'x003'].map(id => ({
     name: id + '.json', key: referenceKey(referenceRender(read('sounds/' + id + '.json'))),
   }));
   for (let i = 4; i <= 33; i++) {
     const id = 'x' + String(i).padStart(3, '0');
-    const spec = read('desk/items/' + id + '.json').spec;
+    const { quality, ...spec } = read('desk/items/' + id + '.json').spec;
     for (const duration_ms of [spec.min_ms, spec.max_ms]) {
       // The shortest patch uses exactly 20 ms for the tone and 20 ms for its tail.
       const short = duration_ms === 40;
