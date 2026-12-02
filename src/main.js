@@ -169,7 +169,7 @@ export function showBriefs(items, byId) {
       const heading = element('h3', item.title);
       const figure = thumbnail(detail.preview, `Suggested level over time for ${item.title}`);
       const label = element('p', `${item.item_id} / ${item.spec.kind} · ${detail.tier}`, 'patch-tag');
-      const effort = element('p', `${detail.effort.minutes} min · ${detail.effort.model} compute`, 'effort');
+      const effort = element('p', `${detail.effort.minutes} min · ${detail.effort.model} effort`, 'effort');
       const details = element('details');
       const needs = element('ul');
       for (const line of detail.needs) needs.append(element('li', line));
