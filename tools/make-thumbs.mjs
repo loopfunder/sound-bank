@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, unlinkSync, writeFile
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ID, render, validatePatch } from '../src/synth.js';
-import { waveform } from '../src/main.js';
+import { kindName, waveform } from '../src/main.js';
 
 // Equal-time envelope control points in sixteenths of the peak. These are
 // commissioning sketches, with one timing study per pad in the printed bank.
@@ -37,8 +37,8 @@ function soundPlate(patch) {
   const peak = bins.reduce((max,[lo,hi]) => Math.max(max, -lo, hi), 1);
   const y = (value) => (46 - 38 * value / peak).toFixed(1);
   const path = bins.map(([lo,hi], i) => `M${9+i*2} ${y(hi)}V${y(lo)}`).join('');
-  return plate(`${patch.id} ${patch.kind} • peak-normalized waveform`,
-    `${patch.id} / ${patch.kind}`, `${patch.duration_ms} ms`, inks[patch.kind],
+  return plate(`${patch.id} ${kindName(patch.kind)} • peak-normalized waveform`,
+    `${patch.id} / ${kindName(patch.kind)}`, `${patch.duration_ms} ms`, inks[patch.kind],
     `<path d="${path}" fill="none" stroke-width="1.7" stroke-linecap="round"/>`);
 }
 
@@ -49,7 +49,7 @@ function slotPlate(item) {
     `${(8+224*i/(levels.length-1)).toFixed(1)},${(46+sign*level*2.4).toFixed(1)}`);
   const points = [...edge(-1), ...edge(1).reverse()].join(' ');
   const ink = inks[item.spec.kind];
-  return plate(`${item.title} • suggested amplitude over time`, `${id} / ${item.spec.kind}`,
+  return plate(`${item.title} • suggested amplitude over time`, `${id} / ${kindName(item.spec.kind)}`,
     item.detail.tier, ink, `<polygon points="${points}" stroke-width="1.8" stroke-dasharray="4 2" fill="${ink}" fill-opacity=".17"/>`);
 }
 

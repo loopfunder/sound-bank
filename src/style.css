@@ -142,3 +142,30 @@ canvas { display:block; width:100%; height:auto; }
 .brief > a { display:inline-flex; min-height:44px; align-items:center; font-weight:600; font-size:14px; }
 .tier-filter select { display:inline-block; color:var(--ink); background:var(--card); padding:8px; border:1px solid var(--rule); border-radius:5px; font:inherit; min-height:44px; }
 #brief-count { color:var(--sub); margin-bottom:10px; }
+
+.shelf-actions, .world-controls { display:flex; align-items:center; flex-wrap:wrap; gap:6px 15px; }
+.shelf-actions a { font-size:14px; }
+.world-panel { margin:20px 0; padding:14px 18px; border:1px solid var(--rule); background:var(--wash); border-radius:7px; }
+.world-panel h2, .world-panel h3 { font-size:24px; }
+.world-panel ul { margin:5px 0 12px; padding-left:20px; }
+.world-panel label, #people, .how-claim, .build-state { font-size:14px; }
+.world-controls { margin:8px 0; }
+.world-controls button, .world-controls select { min-height:44px; font:inherit; color:var(--ink); background:var(--card); border:1px solid var(--rule); border-radius:5px; padding:4px 10px; }
+.world-controls label { display:inline-flex; align-items:center; gap:5px; }
+.world-panel video { display:block; width:min(100%,720px); }
+.world-panel summary { cursor:pointer; }
+.brief .claim { display:inline-flex; align-items:center; min-height:44px; font-size:14px; font-weight:600; }
+.brief .claim::after { content:''; position:absolute; inset:0; border-radius:7px; }
+.brief .claim:focus-visible::after { outline:3px solid var(--accent); }
+.brief details { position:relative; z-index:1; }
+.brief[data-state] { border-top-color:var(--accent); }
+.build-state { color:var(--ink); font-weight:600; }
+.peer { position:absolute; top:5px; right:6px; color:var(--accent); font-size:13px; pointer-events:none; }
+@media (prefers-reduced-motion:no-preference) {
+  .brief[data-state=checking] { animation:checking 2s ease-in-out infinite alternate; }
+  .arrival { animation:placed 1.2s ease-out; }
+  @keyframes checking { to { box-shadow:inset 0 0 0 2px var(--rule); } }
+  @keyframes placed { from { box-shadow:inset 0 0 0 3px var(--accent); } }
+}
+.shelf-actions { position:relative; }
+.shelf-actions a { position:absolute; right:0; bottom:100%; }

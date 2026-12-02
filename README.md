@@ -44,3 +44,17 @@ Set GitHub Pages to use GitHub Actions and use read-only repository permissions 
 The checker runs code and reads item specs from base. It reads the merge candidate as data. The desk handles merges and credit. See [security reporting](SECURITY.md) for reporting checker problems privately.
 
 Code is licensed under [Apache 2.0](LICENSE). Sound patches are licensed under [CC BY 4.0](LICENSE-SOUNDS), with attribution to the author listed in the catalogue.
+
+## Watch the shelf being built
+
+The illustrated open briefs link directly to their matching reservation pages. The shelf shows the published sounds and their original credits. “Happening now” lists active briefs and recent arrivals. “Show other visitors” displays anonymous markers at the pads people are viewing.
+
+Open `./?replay=1` for the build history. Use the slider or its arrow keys to step through arrivals and removals. The player also includes the original recorded replay. If history is unavailable, you can explore the published sounds in catalogue order. Reduced motion starts the replay paused with visitor markers off.
+
+With the site served locally, an installed Playwright Chromium and ffmpeg can capture the interactive replay:
+
+```sh
+node tools/make-replay.mjs http://127.0.0.1:8080/ /tmp/sound-bank-replay
+```
+
+The tool writes `replay.webm` and `replay.jpg` into the chosen directory. Omitting the directory replaces the files in `shots/`. Set `PLAYWRIGHT_MODULE` to the path of an existing Playwright package if needed.

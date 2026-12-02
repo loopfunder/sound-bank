@@ -17,9 +17,11 @@ test('a commissioned preview becomes the rendered sound and returns to a sketch 
     makeThumbs(root, [item], []);
     const ghost = read('slot-x008.svg');
     assert.match(ghost, /starter/i);
+    assert.match(ghost, /x008 \/ pickup/);
     makeThumbs(root, [item], [{patch}]);
     const plate = read('x008.svg');
     assert.equal(plate, read('slot-x008.svg'));
+    assert.match(plate, /x008 \/ pickup/);
     assert.notEqual(plate, ghost);
     assert.ok(Buffer.byteLength(plate) < 20000);
     makeThumbs(root, [item], [{patch}], {check:true});

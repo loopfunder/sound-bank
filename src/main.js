@@ -1,8 +1,9 @@
-import { PEAK_LIMIT, SAMPLE_RATE, inRange, measure, render, statsFor, validatePatch } from './synth.js';
+import { mountWorld } from './viewer.js';
+import { ID, PEAK_LIMIT, SAMPLE_RATE, inRange, measure, render, statsFor, validatePatch } from './synth.js';
 
 export function displayTitle(patch) {
   if (patch.id === 'x002' && patch.title === 'Copper Token') return 'Copper Pickup';
-  return patch.title;
+  return patch.title.replace(/\btoken\b/gi, 'Pickup');
 }
 
 function validRecord(entry) {
@@ -19,15 +20,26 @@ async function readJson(fetcher, path) {
   return response.json();
 }
 
-export async function loadBank(fetcher = fetch) {
+export async function readPublished(fetcher = fetch) {
+  const index = await readJson(fetcher, './sounds/index.json');
+  if (index?.version !== 1 || !Array.isArray(index.sounds) || index.sounds.length > 33
+      || !index.sounds.every(validRecord)
+      || new Set(index.sounds.map(({ patch }) => patch.id)).size !== index.sounds.length)
+    throw Error('Invalid catalogue');
+  const filled = new Set(index.sounds.map(entry => entry.patch.id));
+  const openItems = Array.isArray(index.openItems) && index.openItems.slice(0,33).filter(item => {
+    const d = item?.detail;
+    return ID.test(item?.item_id) && !filled.has(item.item_id) && typeof item.title === 'string'
+      && typeof item.spec?.kind === 'string' && d?.preview === 'thumbs/slot-' + item.item_id + '.svg'
+      && typeof d.summary === 'string' && Array.isArray(d.needs) && d.needs.every(line => typeof line === 'string')
+      && typeof d.effort?.why === 'string' && Number.isFinite(d.effort.minutes);
+  });
+  return { sounds:index.sounds, fallback:false, ...(openItems && {openItems}) };
+}
+
+export async function loadBank(fetcher = (url) => fetch(url, {signal:AbortSignal.timeout(7000)})) {
   try {
-    const index = await readJson(fetcher, './sounds/index.json');
-    if (index.version !== 1 || !Array.isArray(index.sounds) || index.sounds.length > 33
-        || !index.sounds.every(validRecord)
-        || new Set(index.sounds.map(({ patch }) => patch.id)).size !== index.sounds.length) {
-      throw new Error('Bank catalogue has invalid entries');
-    }
-    return { sounds: index.sounds, fallback: false, ...(Array.isArray(index.openItems) && { openItems: index.openItems }) };
+    return await readPublished(fetcher);
   } catch {
     const sounds = await Promise.all(['x001', 'x002', 'x003'].map(async (id) => {
       try {
@@ -61,6 +73,7 @@ export function waveform(samples, bins) {
 
 export function patchUrl(address, id) {
   const url = new URL(address);
+  url.searchParams.delete('replay');
   url.hash = id;
   return url.href;
 }
@@ -118,13 +131,13 @@ export function createPlayback(makeContext = () => new AudioContext()) {
 }
 
 export function connectSoundLinks(win, cards, select, heading) {
-  const first = cards.keys().next().value;
+  const first = () => cards.keys().next().value;
   function followHash() {
     const id = win.location.hash.slice(1);
-    if (!id || cards.has(id)) select(id || first);
+    if (!id || cards.has(id)) select(id || first());
   }
 
-  for (const [id, { link }] of cards) {
+  function bind(id, { link }) {
     link.addEventListener('click', (event) => {
       if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
@@ -133,9 +146,11 @@ export function connectSoundLinks(win, cards, select, heading) {
       heading.focus();
     });
   }
+  for (const [id, card] of cards) bind(id, card);
   win.addEventListener('hashchange', followHash);
   const initial = win.location.hash.slice(1);
-  select(cards.has(initial) ? initial : first);
+  select(cards.has(initial) ? initial : first());
+  return bind;
 }
 
 function element(tag, text, className) {
@@ -155,34 +170,53 @@ function thumbnail(path, alt) {
   return image;
 }
 
+export const kindName = kind => kind === 'coin' ? 'pickup' : kind;
+
 export function showBriefs(items, byId) {
-  if (!items) return;
   const list = byId('briefs');
   const select = byId('tier-filter');
+  const cards = new Map();
   function filter() {
-    list.replaceChildren();
-    const matching = items.filter(item => select.value === 'all' || item.detail.tier === select.value);
-    byId('brief-count').textContent = matching.length ? `${matching.length} open ${matching.length === 1 ? 'pad' : 'pads'}` : 'No open pads in this selection.';
-    for (const item of matching) {
+    let open = 0;
+    for (const {item, li} of cards.values()) {
+      li.hidden = select.value !== 'all' && item.detail.tier !== select.value;
+      if (!li.hidden && !li.dataset.state) open++;
+    }
+    const text = open ? `${open} open ${open === 1 ? 'pad' : 'pads'}` : 'No open pads in this selection.';
+    if (byId('brief-count').textContent !== text) byId('brief-count').textContent = text;
+  }
+  function sync(next) {
+    const ids = new Set(next.map(item => item.item_id));
+    for (const [id, {li}] of cards) if (!ids.has(id)) { li.remove(); cards.delete(id); }
+    for (const item of next) {
+      const id = item.item_id;
+      if (cards.has(id)) continue;
       const { detail } = item;
       const li = element('li', undefined, 'pad brief');
+      li.dataset.slot = id;
       const heading = element('h3', item.title);
       const figure = thumbnail(detail.preview, `Suggested level over time for ${item.title}`);
-      const label = element('p', `${item.item_id} / ${item.spec.kind} · ${detail.tier}`, 'patch-tag');
+      const label = element('p', `${id} / ${kindName(item.spec.kind)} · ${detail.tier}`, 'patch-tag');
       const effort = element('p', `${detail.effort.minutes} min · ${detail.effort.model} effort`, 'effort');
       const details = element('details');
       const needs = element('ul');
-      for (const line of detail.needs) needs.append(element('li', line));
+      for (const line of detail.needs) needs.append(element('li', line.replace('coin category','pickup category')));
       details.append(element('summary', 'Patch requirements'), needs, element('p', detail.effort.why));
-      const add = element('a', 'Add this piece with your own agent');
-      add.href = 'https://loopfunder.com/help-build/sound-bank';
-      li.append(figure, label, heading, element('p', detail.summary), effort, details, add);
+      const add = element('a', 'Claim this spot', 'claim');
+      add.href = 'https://loopfunder.com/help-build/sound-bank?claim=' + id;
+      add.setAttribute('aria-label', 'Claim this spot · ' + item.title);
+      const action = element('div');
+      action.append(add);
+      li.append(figure, label, heading, element('p', detail.summary), effort, details, action);
       list.append(li);
+      cards.set(id, {item, li, action, add});
     }
+    byId('commissions').hidden = !cards.size;
+    filter();
   }
   select.addEventListener('change', filter);
-  filter();
-  byId('commissions').hidden = false;
+  sync(items ?? []);
+  return {sync, cards, filter};
 }
 
 export function showLayers(patch, byId) {
@@ -209,7 +243,7 @@ export async function mount() {
   const status = byId('status');
   const featurePlay = byId('feature-play');
   const { sounds, fallback, openItems } = await loadBank();
-  showBriefs(openItems, byId);
+  const briefs = showBriefs(openItems, byId);
   const featured = sounds.find(entry => entry.detail?.tier === 'showcase');
   if (featured) sounds.unshift(...sounds.splice(sounds.indexOf(featured), 1));
   const bank = new Map(sounds.map((entry) => [entry.patch.id, { ...entry, samples: render(entry.patch) }]));
@@ -225,7 +259,7 @@ export async function mount() {
   shelfState.textContent = fallback ? 'Preview catalogue · Showing available starter patches.' : '';
   if (bank.size === 0) {
     shelfState.textContent = fallback ? 'The library could not be loaded. Reload this page to try again.' : 'The shelf is quiet. The first checked patch will appear here, ready to play.';
-    return;
+    shelfState.hidden = false;
   }
 
   let feedbackTimer;
@@ -256,6 +290,7 @@ export async function mount() {
       card.button.querySelector('span').textContent = active ? '■' : '▶';
       card.button.setAttribute('aria-label', `${active ? 'Stop' : 'Play'} ${displayTitle(bank.get(id).patch)}`);
     }
+    if (!bank.has(selected)) return;
     const active = selected === playing;
     feature.classList.toggle('is-playing', active);
     featurePlay.firstElementChild.textContent = active ? '■' : '▶';
@@ -264,11 +299,11 @@ export async function mount() {
   }
 
   function select(id) {
-    if (selected === id) return;
+    if (!bank.has(id) || cards.get(id)?.pad.hidden || selected === id) return;
     const { patch, author, samples, stats } = bank.get(id);
     selected = id;
     feature.style.setProperty('--duration', `${stats.duration_ms}ms`);
-    byId('feature-kind').textContent = `${id} / ${patch.kind}`;
+    byId('feature-kind').textContent = `${id} / ${kindName(patch.kind)}`;
     byId('feature-title').textContent = displayTitle(patch);
     byId('feature-credit').textContent = `By ${author}`;
     byId('axis-end').textContent = `${stats.duration_ms} ms`;
@@ -318,12 +353,13 @@ export async function mount() {
   }
 
   let request = 0;
-  for (const [id, { patch, author, stats }] of bank) {
+  function addPad(id, { patch, author, stats }) {
     const pad = document.createElement('li');
     pad.className = 'pad';
+    pad.dataset.slot = id;
     const tag = document.createElement('p');
     tag.className = 'patch-tag';
-    tag.textContent = `${id} / ${patch.kind}`;
+    tag.textContent = `${id} / ${kindName(patch.kind)}`;
     const top = document.createElement('div');
     top.className = 'pad-top';
     const heading = document.createElement('h3');
@@ -334,7 +370,8 @@ export async function mount() {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'pad-play';
-    const icon = document.createElement('span');
+    button.setAttribute('aria-label', `Play ${displayTitle(patch)}`);
+    const icon = element('span', '▶');
     icon.setAttribute('aria-hidden', 'true');
     button.append(icon);
     button.addEventListener('click', () => {
@@ -358,13 +395,63 @@ export async function mount() {
     copy.addEventListener('click', () => void share(id));
     pad.append(tag, top, credit, preview, details, copy);
     byId('pads').append(pad);
-    cards.set(id, { link, button });
+    cards.set(id, { link, button, pad });
   }
 
   featurePlay.addEventListener('click', () => void toggle(selected));
   byId('feature-copy').addEventListener('click', () => void share(selected));
-  feature.hidden = false;
-  connectSoundLinks(window, cards, select, byId('feature-title'));
+  for (const [id, entry] of bank) addPad(id, entry);
+  feature.hidden = !bank.size;
+  const bind = connectSoundLinks(window, cards, select, byId('feature-title'));
+
+  function stopSound() {
+    playback.stop();
+    playing = undefined;
+    if (bank.has(selected)) updatePlaying();
+  }
+
+  function applyIndex(index) {
+    const next = new Map(index.sounds.map(entry => [entry.patch.id,entry]));
+    const showcase = index.sounds.find(entry => entry.detail?.tier === 'showcase');
+    const order = [...next.keys()];
+    if (showcase) order.unshift(...order.splice(order.indexOf(showcase.patch.id),1));
+    for (const [id, card] of cards) {
+      const entry = next.get(id), current = bank.get(id);
+      if (entry && entry.author === current.author && JSON.stringify(entry.patch) === JSON.stringify(current.patch)) continue;
+      if (playing === id) stopSound();
+      card.pad.remove();
+      cards.delete(id);
+      bank.delete(id);
+      if (selected === id) selected = undefined;
+    }
+    for (const entry of index.sounds) {
+      const id = entry.patch.id;
+      if (bank.has(id)) continue;
+      bank.set(id, {...entry, samples:render(entry.patch)});
+      addPad(id, entry);
+      bind(id, cards.get(id));
+    }
+    const shelf = byId('pads');
+    for (const [position,id] of order.entries()) {
+      const pad = cards.get(id).pad;
+      if (shelf.children[position] !== pad) shelf.insertBefore(pad,shelf.children[position] ?? null);
+    }
+    briefs.sync(index.openItems ?? []);
+    shelfState.hidden = bank.size > 0;
+    if (!bank.size) shelfState.textContent = 'The shelf is quiet.';
+  }
+
+  function showSounds(ids) {
+    for (const [id, {pad}] of cards) pad.hidden = !ids.has(id);
+    if (playing && !ids.has(playing)) stopSound();
+    if (!ids.has(selected)) select([...ids].find(id => bank.has(id)));
+    feature.hidden = !ids.has(selected) || !bank.has(selected);
+    byId('count').textContent = `${ids.size} ${ids.size === 1 ? 'sound' : 'sounds'}`;
+  }
+  mountWorld({byId, bank, cards, briefs, applyIndex, showSounds, stopSound, select, selectedId:()=>selected,
+    readIndex:signal => readPublished(url => fetch(url, {cache:'no-cache', signal:AbortSignal.any([signal,AbortSignal.timeout(7000)])})),
+    fallback});
+
 }
 
 if (typeof document !== 'undefined') void mount();
