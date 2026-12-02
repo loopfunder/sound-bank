@@ -1,0 +1,14 @@
+{
+  "id": "x004",
+  "title": "Felt Toggle Seating",
+  "kind": "click",
+  "duration_ms": 120,
+  "filter": 2,
+  "sources": [
+    { "wave": "noise", "gain": 7000, "start_hz": 0, "end_hz": 0, "delay_ms": 0, "attack_ms": 1, "hold_ms": 2, "release_ms": 8 },
+    { "wave": "triangle", "gain": 5200, "start_hz": 1400, "end_hz": 1100, "delay_ms": 0, "attack_ms": 1, "hold_ms": 3, "release_ms": 16 },
+    { "wave": "triangle", "gain": 8000, "start_hz": 220, "end_hz": 110, "delay_ms": 2, "attack_ms": 3, "hold_ms": 10, "release_ms": 60 },
+    { "wave": "square", "gain": 4200, "start_hz": 92, "end_hz": 70, "delay_ms": 4, "attack_ms": 4, "hold_ms": 6, "release_ms": 40 },
+    { "wave": "noise", "gain": 6500, "start_hz": 0, "end_hz": 0, "delay_ms": 28, "attack_ms": 1, "hold_ms": 2, "release_ms": 9 }
+  ]
+}
