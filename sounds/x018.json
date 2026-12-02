@@ -1,0 +1,14 @@
+{
+  "id": "x018",
+  "title": "Kiln Watch",
+  "kind": "alarm",
+  "duration_ms": 352,
+  "filter": 1,
+  "sources": [
+    {"wave":"square","gain":6350,"start_hz":1180,"end_hz":1480,"delay_ms":0,"attack_ms":2,"hold_ms":25,"release_ms":55},
+    {"wave":"noise","gain":3750,"start_hz":0,"end_hz":0,"delay_ms":0,"attack_ms":1,"hold_ms":1,"release_ms":9},
+    {"wave":"triangle","gain":4230,"start_hz":930,"end_hz":1250,"delay_ms":15,"attack_ms":7,"hold_ms":21,"release_ms":53},
+    {"wave":"triangle","gain":3750,"start_hz":890,"end_hz":710,"delay_ms":166,"attack_ms":11,"hold_ms":21,"release_ms":118},
+    {"wave":"square","gain":1600,"start_hz":1270,"end_hz":1100,"delay_ms":179,"attack_ms":6,"hold_ms":13,"release_ms":43}
+  ]
+}
