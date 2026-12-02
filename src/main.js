@@ -244,7 +244,7 @@ export async function mount() {
   const featurePlay = byId('feature-play');
   const { sounds, fallback, openItems } = await loadBank();
   const briefs = showBriefs(openItems, byId);
-  const featured = sounds.find(entry => entry.detail?.tier === 'showcase');
+  const featured = sounds.findLast(entry => entry.detail?.tier === 'showcase');
   if (featured) sounds.unshift(...sounds.splice(sounds.indexOf(featured), 1));
   const bank = new Map(sounds.map((entry) => [entry.patch.id, { ...entry, samples: render(entry.patch) }]));
   const cards = new Map();
@@ -412,7 +412,7 @@ export async function mount() {
 
   function applyIndex(index) {
     const next = new Map(index.sounds.map(entry => [entry.patch.id,entry]));
-    const showcase = index.sounds.find(entry => entry.detail?.tier === 'showcase');
+    const showcase = index.sounds.findLast(entry => entry.detail?.tier === 'showcase');
     const order = [...next.keys()];
     if (showcase) order.unshift(...order.splice(order.indexOf(showcase.patch.id),1));
     for (const [id, card] of cards) {
