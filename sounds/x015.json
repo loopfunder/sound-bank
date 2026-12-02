@@ -1,0 +1,14 @@
+{
+  "id": "x015",
+  "title": "Brass Through the Flume",
+  "kind": "coin",
+  "duration_ms": 266,
+  "filter": 1,
+  "sources": [
+    {"wave":"triangle","gain":7400,"start_hz":1640,"end_hz":1100,"delay_ms":0,"attack_ms":2,"hold_ms":7,"release_ms":58},
+    {"wave":"saw","gain":2600,"start_hz":2920,"end_hz":2180,"delay_ms":3,"attack_ms":2,"hold_ms":2,"release_ms":22},
+    {"wave":"noise","gain":10100,"start_hz":0,"end_hz":0,"delay_ms":74,"attack_ms":1,"hold_ms":3,"release_ms":12},
+    {"wave":"triangle","gain":6600,"start_hz":830,"end_hz":475,"delay_ms":98,"attack_ms":4,"hold_ms":16,"release_ms":116},
+    {"wave":"triangle","gain":2500,"start_hz":1560,"end_hz":920,"delay_ms":108,"attack_ms":6,"hold_ms":8,"release_ms":71}
+  ]
+}
