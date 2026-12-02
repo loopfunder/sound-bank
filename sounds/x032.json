@@ -1,0 +1,15 @@
+{
+  "id": "x032",
+  "title": "Updraft from the Coil",
+  "kind": "jump",
+  "duration_ms": 500,
+  "filter": 1,
+  "sources": [
+    {"wave":"triangle","gain":8400,"start_hz":96,"end_hz":350,"delay_ms":0,"attack_ms":165,"hold_ms":36,"release_ms":155},
+    {"wave":"saw","gain":4050,"start_hz":206,"end_hz":545,"delay_ms":63,"attack_ms":121,"hold_ms":18,"release_ms":138},
+    {"wave":"noise","gain":3500,"start_hz":0,"end_hz":0,"delay_ms":185,"attack_ms":56,"hold_ms":20,"release_ms":78},
+    {"wave":"triangle","gain":9780,"start_hz":760,"end_hz":1730,"delay_ms":272,"attack_ms":3,"hold_ms":18,"release_ms":135},
+    {"wave":"square","gain":4700,"start_hz":540,"end_hz":1020,"delay_ms":281,"attack_ms":3,"hold_ms":8,"release_ms":58},
+    {"wave":"triangle","gain":3250,"start_hz":1790,"end_hz":1040,"delay_ms":309,"attack_ms":12,"hold_ms":6,"release_ms":137}
+  ]
+}
