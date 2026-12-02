@@ -1,4 +1,6 @@
 import { mountWorld } from './viewer.js';
+import { readDesk } from './world.js';
+import { tally } from './tally.js';
 import { ID, PEAK_LIMIT, SAMPLE_RATE, inRange, measure, render, statsFor, validatePatch } from './synth.js';
 
 export function displayTitle(patch) {
@@ -176,10 +178,11 @@ export function showBriefs(items, byId) {
   const list = byId('briefs');
   const select = byId('tier-filter');
   const cards = new Map();
+  let isOpen;
   function filter() {
     let open = 0;
     for (const {item, li} of cards.values()) {
-      li.hidden = select.value !== 'all' && item.detail.tier !== select.value;
+      li.hidden = (select.value !== 'all' && item.detail.tier !== select.value) || Boolean(isOpen && !isOpen(item.item_id));
       if (!li.hidden && !li.dataset.state) open++;
     }
     const text = open ? `${open} open ${open === 1 ? 'pad' : 'pads'}` : 'No open pads in this selection.';
@@ -216,7 +219,9 @@ export function showBriefs(items, byId) {
   }
   select.addEventListener('change', filter);
   sync(items ?? []);
-  return {sync, cards, filter};
+  // Once the desk board is read, only pads the board calls open are offered.
+  function setOpen(next) { isOpen = next; filter(); }
+  return {sync, cards, filter, setOpen};
 }
 
 export function showLayers(patch, byId) {
@@ -254,7 +259,32 @@ export async function mount() {
   let selected;
   let playing;
 
-  byId('count').textContent = `${bank.size} ${bank.size === 1 ? 'sound' : 'sounds'}`;
+  let board = null, current = tally([...bank.keys()], null);
+  function paintTally() {
+    current = tally([...bank.keys()], board);
+    byId('tally').textContent = current.line;
+    briefs.setOpen(current.isOpen);
+    return current;
+  }
+  function paintHero() {
+    const shelf = byId('hero-shelf');
+    const shown = [...byId('pads').children].map(pad => pad.dataset.slot)
+      .filter(id => bank.has(id) && (!current.shows || current.shows(id)))
+      // Newest work first after the featured sound; the shelf below keeps catalogue order.
+      .sort((a, b) => (b === byId('pads').firstElementChild?.dataset.slot) - (a === byId('pads').firstElementChild?.dataset.slot) || b.localeCompare(a))
+      .slice(0, 9);
+    if (!shown.length) return;
+    shelf.replaceChildren(...shown.map(id => {
+      const title = displayTitle(bank.get(id).patch);
+      const link = element('a');
+      link.href = '#' + id;
+      link.append(thumbnail(`thumbs/${id}.svg`, `Rendered waveform of ${title}`), element('span', title));
+      link.querySelector('img').loading = 'eager';
+      return link;
+    }));
+  }
+  paintTally();
+  byId('count').textContent = current.shelf;
   shelfState.hidden = !fallback && bank.size > 0;
   shelfState.textContent = fallback ? 'Preview catalogue · Showing available starter patches.' : '';
   if (bank.size === 0) {
@@ -437,6 +467,8 @@ export async function mount() {
       if (shelf.children[position] !== pad) shelf.insertBefore(pad,shelf.children[position] ?? null);
     }
     briefs.sync(index.openItems ?? []);
+    paintTally();
+    paintHero();
     shelfState.hidden = bank.size > 0;
     if (!bank.size) shelfState.textContent = 'The shelf is quiet.';
   }
@@ -446,11 +478,20 @@ export async function mount() {
     if (playing && !ids.has(playing)) stopSound();
     if (!ids.has(selected)) select([...ids].find(id => bank.has(id)));
     feature.hidden = !ids.has(selected) || !bank.has(selected);
-    byId('count').textContent = `${ids.size} ${ids.size === 1 ? 'sound' : 'sounds'}`;
+    byId('count').textContent = current.shelf;
   }
-  mountWorld({byId, bank, cards, briefs, applyIndex, showSounds, stopSound, select, selectedId:()=>selected,
+  const world = mountWorld({byId, bank, cards, briefs, applyIndex, showSounds, stopSound, select, selectedId:()=>selected,
     readIndex:signal => readPublished(url => fetch(url, {cache:'no-cache', signal:AbortSignal.any([signal,AbortSignal.timeout(7000)])})),
-    fallback});
+    fallback, shows:id => !current.shows || current.shows(id)});
+  paintHero();
+  readDesk('board').then(next => {
+    const slug = typeof next?.project === 'string' ? next.project : next?.project?.slug;
+    if (slug !== 'sound-bank') return;
+    board = next;
+    paintTally();
+    world.repaint();
+    paintHero();
+  }).catch(() => { /* Without the desk, the line keeps the shelf count only. */ });
 
 }
 

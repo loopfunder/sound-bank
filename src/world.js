@@ -73,14 +73,13 @@ export function makeReplay(ids, history) {
   const steps=[], documented=new Set(), published=new Set(ids);
   for (const [index, row] of history.slice(0,5000).entries()) {
     if (!validId(row?.item_id)) continue;
-    const id=row.item_id, at=Date.parse(row.accepted_at), removed=Date.parse(row.removed_at);
-    if (!Number.isFinite(at) || (Number.isFinite(removed) && removed < at)) continue;
-    if (!published.has(id) && !Number.isFinite(removed)) continue;
-    steps.push({id, at, index, historical:Number.isFinite(removed)});
-    if (Number.isFinite(removed)) steps.push({id, at:removed, index, remove:true});
-    else documented.add(id);
+    const id=row.item_id, at=Date.parse(row.accepted_at);
+    // A removed piece never appears in public history; a refill arrives like any other sound.
+    if (!Number.isFinite(at) || row.removed_at != null || !published.has(id) || documented.has(id)) continue;
+    steps.push({id, at, index});
+    documented.add(id);
   }
-  steps.sort((a,b)=>a.at-b.at || a.index-b.index || Number(!!a.remove)-Number(!!b.remove));
+  steps.sort((a,b)=>a.at-b.at || a.index-b.index);
   // A catalogue may include founding sounds or recent publications without desk dates.
   const undated=ids.filter(id=>!documented.has(id)).map(id=>({id, at:null}));
   return {steps:[...undated,...steps], ids};

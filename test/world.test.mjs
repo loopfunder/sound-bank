@@ -26,17 +26,24 @@ test('activity replaces leases, preserves accepted events across cursors and dro
   assert.throws(() => readActivity({}));
 });
 
-test('replay orders arrivals and withdrawals, includes undated published sounds and ends at the shelf', async () => {
+test('replay leaves removed pieces out and shows a refill as a normal arrival', async () => {
   assert.equal(typeof makeReplay,'function');
-  const ids = ['x002','x008'];
-  const history = [{item_id:id,accepted_at:second}, {item_id:'x009',accepted_at:first,removed_at:second}];
+  const ids = ['x002','x008','x004'];
+  const history = [
+    {item_id:'x004',accepted_at:first,removed_at:second},
+    {item_id:id,accepted_at:second},
+    {item_id:'x009',accepted_at:first,removed_at:second},
+    {item_id:'x004',accepted_at:'2026-12-01T14:00:00Z'},
+  ];
   const replay = makeReplay(ids,history);
+  assert.ok(!replay.steps.some(step => step.remove || step.id === 'x009'));
+  assert.deepEqual(replay.steps.map(step => step.id), ['x002', id, 'x004']);
+  assert.equal(replay.steps.filter(step => step.id === 'x004').length, 1);
+  assert.equal(replay.steps.at(-1).at, Date.parse('2026-12-01T14:00:00Z'));
+  for (let i = 0; i <= replay.steps.length; i++) assert.ok(!replayFrame(replay,i).has('x009'));
   assert.equal(replayFrame(replay,0).size,0);
-  const historical = replay.steps.findIndex(step => step.id==='x009' && !step.remove);
-  assert.ok(replayFrame(replay,historical+1).has('x009'));
-  assert.ok(!replayFrame(replay,replay.steps.length).has('x009'));
-  assert.deepEqual([...replayFrame(replay,replay.steps.length)].sort(), ids);
-  assert.deepEqual([...replayFrame(makeReplay(ids,[]),2)].sort(),ids);
+  assert.deepEqual([...replayFrame(replay,replay.steps.length)].sort(), [...ids].sort());
+  assert.deepEqual([...replayFrame(makeReplay(ids,[]),3)].sort(),[...ids].sort());
 });
 
 test('offline fallback refreshes the published index finitely, with backoff and no overlapping requests', async () => {

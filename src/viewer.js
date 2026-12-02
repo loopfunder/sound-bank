@@ -10,13 +10,13 @@ function age(at) {
   return ' · '+Math.floor(minutes/1440)+' days ago';
 }
 
-export function mountWorld({byId, bank, cards, briefs, applyIndex, showSounds, stopSound, select, selectedId, readIndex, fallback}) {
+export function mountWorld({byId, bank, cards, briefs, applyIndex, showSounds, stopSound, select, selectedId, readIndex, fallback, shows=()=>true}) {
   const panel=byId('replay-panel'), range=byId('replay-step'), replayLink=byId('replay-link');
   const presence=mountPresence({byId,findPad:id=>cards.get(id)?.pad ?? briefs.cards.get(id)?.li});
   let activity={live:new Map(),changes:new Map()}, online=false, refreshBudget=fallback?3:0;
   let history, replay, liveSelection, liveHash, step=0, playing=false, timer, revision=0, replaying=false;
   const archivePads=new Map(), arrivals=new Map(), withdrawn=new Map();
-  const visibleIds=()=>[...bank.keys()].filter(id=>activity.changes.get(id)?.kind!=='removed' && !withdrawn.has(id));
+  const visibleIds=()=>[...bank.keys()].filter(id=>activity.changes.get(id)?.kind!=='removed' && !withdrawn.has(id) && shows(id));
   const title=id=>cards.get(id)?.link.textContent ?? briefs.cards.get(id)?.item.title ?? 'Pad '+id;
 
   function renderLive() {
@@ -156,8 +156,7 @@ export function mountWorld({byId, bank, cards, briefs, applyIndex, showSounds, s
     byId('count').textContent=`${ids.size} ${ids.size===1?'sound':'sounds'}`;
     range.value=String(step);
     const date=last?.at!=null ? new Date(last.at).toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric',timeZone:'UTC'}) : '';
-    const name=last && (last.historical || last.remove ? 'Pad '+last.id : title(last.id));
-    const description=last ? (date || 'Date unrecorded')+' · '+name+(last.remove?' left the shelf':' arrived') : 'Empty shelf';
+    const description=last ? (date || 'Date unrecorded')+' · '+title(last.id)+' arrived' : 'Empty shelf';
     byId('replay-caption').textContent=description+' · '+byId('count').textContent;
     range.setAttribute('aria-valuetext',byId('replay-caption').textContent);
   }
@@ -251,4 +250,5 @@ export function mountWorld({byId, bank, cards, briefs, applyIndex, showSounds, s
   byId('happening').hidden=false;
   if (new URL(location.href).searchParams.get('replay')==='1') void start();
   else {renderLive();syncVisibility();}
+  return {repaint:renderLive};
 }

@@ -169,3 +169,19 @@ canvas { display:block; width:100%; height:auto; }
 }
 .shelf-actions { position:relative; }
 .shelf-actions a { position:absolute; right:0; bottom:100%; }
+
+/* Lead picture: the built shelf, drawn from each patch's own rendered waveform. */
+.tally { margin:10px 0 14px; font-family:var(--mono); font-size:13px; letter-spacing:.02em; color:var(--sub); }
+.shelf-plate { padding:10px 10px 34px; background:var(--console); border-color:#48604f; }
+.hero-shelf { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+.hero-shelf a { display:grid; gap:3px; color:var(--pale); text-decoration:none; min-width:0; }
+.hero-shelf img { display:block; width:100%; height:auto; aspect-ratio:240/96; border-radius:3px; object-fit:cover; }
+.hero-shelf span { font-family:var(--mono); font-size:10px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.hero-shelf a:hover span, .hero-shelf a:focus-visible span { text-decoration:underline; }
+.shelf-plate figcaption { bottom:8px; }
+@media (max-width: 680px) {
+  .tally { font-size:12px; }
+  .hero-shelf { gap:6px; }
+  .hero-shelf a:nth-child(n+7) { display:none; }
+  .hero-shelf span { font-size:9px; }
+}
