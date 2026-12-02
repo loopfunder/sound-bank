@@ -1,0 +1,14 @@
+{
+  "id": "x005",
+  "title": "Thin Rim Glass Tap",
+  "kind": "click",
+  "duration_ms": 210,
+  "filter": 0,
+  "sources": [
+    { "wave": "noise", "gain": 6500, "start_hz": 0, "end_hz": 0, "delay_ms": 0, "attack_ms": 1, "hold_ms": 0, "release_ms": 5 },
+    { "wave": "triangle", "gain": 6000, "start_hz": 3200, "end_hz": 3140, "delay_ms": 0, "attack_ms": 1, "hold_ms": 3, "release_ms": 38 },
+    { "wave": "triangle", "gain": 3600, "start_hz": 2093, "end_hz": 2080, "delay_ms": 2, "attack_ms": 2, "hold_ms": 10, "release_ms": 105 },
+    { "wave": "triangle", "gain": 2600, "start_hz": 1318, "end_hz": 1312, "delay_ms": 11, "attack_ms": 3, "hold_ms": 14, "release_ms": 125 },
+    { "wave": "noise", "gain": 3000, "start_hz": 0, "end_hz": 0, "delay_ms": 24, "attack_ms": 1, "hold_ms": 0, "release_ms": 4 }
+  ]
+}
